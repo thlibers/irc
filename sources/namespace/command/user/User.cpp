@@ -8,8 +8,8 @@
 #include <vector>
 #include <bitset>
 
-command::User::User(::User &user, const ::Message &message) :
-		ACommand(user, message)
+command::User::User(::User &user, const ::Message &message, s_handler_info &handler_info) :
+		ACommand(user, message, handler_info)
 { ; }
 
 command::User::~User(void) { ; }
@@ -25,14 +25,13 @@ static bool	isValidUsername(std::string &username)
 	return (true);
 }
 
-replies::t_return_info	command::User::run(void)
+s_handler_info	command::User::run(void)
 {
 	std::vector<std::string> 	params = _message.getParameter();
 	std::size_t				 	params_size = params.size();
-	replies::rtn_i_t			info;
 
 	// If the user is already register, send a already register error
-	if ((_user.isRegisted() & _user.USR_SUPPLIED) == _user.USR_SUPPLIED)
+	if ((_user.getFlags() & _user.USR_SUPPLIED) == _user.USR_SUPPLIED)
 		return (this->_makeReturnInfo(ERR_ALREADYREGISTRED));
 	// USER needs at least 3 parameters before the realname (RFC 1459
 	// section 4.1.3). It also protects the loop below: with less than 3
@@ -72,13 +71,23 @@ replies::t_return_info	command::User::run(void)
 	Logging::info() << "Client " << _user.getFd() << " have set is realname to " << realname;
 	#endif
 
-	info = this->_makeReturnInfo(0);
-
 	// Set the USER flag to 1
 	this->_user.setFlag(::User::USR_SUPPLIED);
-	#ifdef DEBUG
-	Logging::info() << "Client " << this->_user.getFd() << " bits states " << std::bitset<3>(this->_user.isRegisted()).to_string();
-	#endif
 
-	return (info);
+	// If the user is not register
+	if (_handler_info.user.snapshot_registration != ::User::REGISTER && _user.getFlags() == ::User::REGISTER)
+	{
+		#ifdef DEBUG
+		Logging::info() << "Client " << this->_user.getFd() << " bits states " << std::bitset<3>(this->_user.getFlags()).to_string();
+		#endif
+
+		// Send him every welcome message
+		_addToBroadcast(_user, replies::build(RPL_WELCOME, _handler_info));
+		_addToBroadcast(_user, replies::build(RPL_YOURHOST, _handler_info));
+		_addToBroadcast(_user, replies::build(RPL_CREATED, _handler_info));
+		_addToBroadcast(_user, replies::build(RPL_MYINFO, _handler_info));
+		_addToBroadcast(_user, replies::build(RPL_ISUPPORT, _handler_info));
+		_addToBroadcast(_user, replies::build(ERR_NOMOTD, _handler_info));
+	}
+	return (this->_handler_info);
 }

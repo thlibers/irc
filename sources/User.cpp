@@ -229,7 +229,7 @@ bool	User::removeChannel(Channel *channel_to_remove) throw()
  * @param: An std::string "channel_name" with the name of the channel we want check that the user is on
  * @return: The pointer to the channel class we are searching, NULL if the user is not on the channel
  */
-Channel *User::getChannelByName(std::string &channel_name) const throw()
+Channel *User::getChannelByName(const std::string &channel_name) const throw()
 {
 	for (channel_const_it it = this->_channel_joined.begin() ; it != this->_channel_joined.end(); ++it)
 	{
@@ -238,10 +238,23 @@ Channel *User::getChannelByName(std::string &channel_name) const throw()
 	}
 	return (NULL);
 }
+/*
+ * @name: getChannelJoined
+ * @brief: Return the vector with every channel the user has joined
+ * @return: A const reference on the "Channel *" vector of the user
+ */
+const std::vector<Channel *>	&User::getChannelJoined(void) const throw()
+{ return (this->_channel_joined); }
 
-uint8_t	User::isRegisted(void) const throw()
+/*
+ * @name: getFlags
+ * @brief: Return the raw registration flags of the user
+ * @return: A uint8_t with every flag currently raised, check them
+ *     against the e_register_status enum values
+ */
+uint8_t	User::getFlags(void) const throw()
 {
-	return (this->_registered_flags & REGISTER);
+	return (this->_registered_flags);
 }
 
 /*

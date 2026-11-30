@@ -4,8 +4,10 @@
 #include <string>
 #include <sstream>
 #include <string>
+#include <vector>
 #include <inttypes.h>
 
+class User;
 
 /*
  * ======================================
@@ -21,10 +23,6 @@
 
 namespace helper
 {
-	bool	strisdigit(char *str) throw();
-	bool	strisdigit(const char *str) throw();
-	bool	strisdigit(const std::string &str) throw();
-
 	/*
 	 * @brief: Convert a C++ string to any value
 	 * @return:
@@ -39,22 +37,29 @@ namespace helper
 		return converted;
 	}
 
-	uint16_t	checkPort(const char *cstr_port);
-	uint16_t	checkPort(const std::string &str);
+	bool						strisdigit(char *str) throw();
+	bool						strisdigit(const char *str) throw();
+	bool						strisdigit(const std::string &str) throw();
 
-	std::string checkPassword(char *_str);
-	std::string checkPassword(std::string &_str);
+	uint16_t					checkPort(const char *cstr_port);
+	uint16_t					checkPort(const std::string &str);
 
-	std::string	strtrim(char *c_str) throw();
-	std::string	strtrim(std::string &str) throw();
-	std::string	strtrim(std::string &str, std::string set) throw();
+	std::string					checkPassword(char *_str);
+	std::string					checkPassword(std::string &_str);
 
-	bool		isSet(std::string character, std::string set);
-	bool		isSet(char character, std::string set);
-	bool		validChannelName(std::string &channel);
+	std::string					strtrim(char *c_str) throw();
+	std::string					strtrim(std::string &str) throw();
+	std::string					strtrim(std::string &str, std::string set) throw();
 
-	char		*strdup(char *tocpy);
-	char		*strdup(const char *tocpy);
+	bool						isSet(std::string character, std::string set);
+	bool						isSet(char character, std::string set);
 
-	std::string strupper(const std::string &str);
+	std::string					strupper(const std::string &str);
+	std::string					strToLower(const std::string &str);
+
+	std::vector <std::string>	split(const std::string &str, char sep);
+
+	bool						isChannelName(const std::string &name);
+	bool						isValidChannelName(const std::string &name);
+	std::string					prefix(User &user);
 }

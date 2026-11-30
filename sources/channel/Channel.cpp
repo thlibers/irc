@@ -107,6 +107,27 @@ User *Channel::getMemberByNick(const std::string &nick) const
 	return NULL;
 }
 
+const std::vector<std::string>	Channel::getMemberList(void) const
+{
+	std::vector <std::string> lists;
+
+	const std::vector <User *> &members = this->getMember();
+	std::string list;
+	for (size_t i = 0; i < members.size(); ++i)
+	{
+		std::string entry = (this->isOperator(members[i]) ? "@" : "") + members[i]->getNickname();
+		if (!list.empty() && list.size() + entry.size() + 1 > 400)
+		{
+			lists.push_back(list);
+			list.clear();
+		}
+		list += (list.empty() ? "" : " ") + entry;
+	}
+	if (!list.empty())
+		lists.push_back(list);
+	return (lists);
+}
+
 
 //	Checks
 

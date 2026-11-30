@@ -8,6 +8,7 @@
 #include <map>
 
 #include "includes/namespace/Replies.hpp"
+#include "includes/namespace/commands.hpp"
 
 class User;
 class Channel;
@@ -22,22 +23,36 @@ class Dispatcher
 		// access to QueueMessage to send the numeric replies
 		Server	&_server;
 
-		typedef replies::t_return_info (Dispatcher::*Handler)(int, const Message &);
+		// The shared handler context: cleared at the top of every
+		// executeCommand(), written into by the commands through the
+		// reference they hold, read back once the handler has returned
+		s_handler_info	_handler_info;
+
+
+		typedef s_handler_info (Dispatcher::*Handler)(int, const Message &);
 
 		std::map<std::string, Handler>	_handler;
 
 		// CONNECTION COMMAND HANDLER
-		replies::t_return_info	_handlerPass(int fd, const Message &msg);
-		replies::t_return_info	_handlerNick(int fd, const Message &msg);
-		replies::t_return_info	_handlerUser(int fd, const Message &msg);
+		s_handler_info	_handlerPass(int fd, const Message &msg);
+		s_handler_info	_handlerNick(int fd, const Message &msg);
+		s_handler_info	_handlerUser(int fd, const Message &msg);
 
 		// MESSAGE COMMAND HANDLER
-		replies::t_return_info	_handlerPrivmsg(int fd, const Message &msg);
+		s_handler_info	_handlerPrivmsg(int fd, const Message &msg);
+
+		// CAPABILITY NEGOTIATION COMMAND HANDLER
+		s_handler_info	_handlerCap(int fd, const Message &msg);
 
 		// KEEP-ALIVE COMMAND HANDLER
-		replies::t_return_info	_handlerPing(int fd, const Message &msg);
-		replies::t_return_info	_handlerQuit(int fd, const Message &msg);
-		replies::t_return_info	_handlerJoin(int fd, const Message &msg);
+		s_handler_info	_handlerPing(int fd, const Message &msg);
+		s_handler_info	_handlerQuit(int fd, const Message &msg);
+		s_handler_info	_handlerJoin(int fd, const Message &msg);
+
+		// CHANNEL COMMAND HANDLER
+		s_handler_info	_handlerPart(int fd, const Message &msg);
+		s_handler_info	_handlerNames(int fd, const Message &msg);
+		s_handler_info	_handlerMode(int fd, const Message &msg);
 
 		Dispatcher::Handler		_getHandler(const std::string &cmd);
 

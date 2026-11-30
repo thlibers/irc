@@ -14,8 +14,8 @@
 #include <bitset>
 #include <vector>
 
-command::Nick::Nick(::User &user, const ::Message &message, const std::map<int, ::User *> &user_map) :
-		ACommand(user, message),
+command::Nick::Nick(::User &user, const ::Message &message, const std::map<int, ::User *> &user_map, s_handler_info &handler_info) :
+		ACommand(user, message, handler_info),
 		_user_map(user_map)
 { ; }
 command::Nick::Nick(Nick &cpy) : ACommand(cpy), _user_map(cpy._user_map) { ; }
@@ -75,11 +75,14 @@ static bool	isAvailable(const std::string &nick,
 	}
 	return (true);
 }
-
-replies::t_return_info	command::Nick::run(void)
+/*
+ * @name  run
+ * @brief
+ */
+s_handler_info	command::Nick::run(void)
 {
 	std::vector<std::string>	params = this->_message.getParameter();
-	replies::rtn_i_t			info;
+	std::vector<Channel *>		joined_channel;
 
 	// Check if the user have send empty parameter
 	if (params.empty() || params[0].empty())
@@ -111,13 +114,40 @@ replies::t_return_info	command::Nick::run(void)
 	Logging::info() << "The client " << this->_user.getFd() << " has set is nickname to " << params[0];
 	#endif
 
-	info = this->_makeReturnInfo(0);
+	// Fill the shared context BEFORE the flag: the registration snapshot
+	// must show the state before the change, it is how the dispatcher
+	// knows that the burst must be sent
+	this->_makeReturnInfo(0);
 
 	// Set the NICK flag
 	this->_user.setFlag(::User::NICK_SUPPLIED);
 	#ifdef DEBUG
-	Logging::info() << "Client " << this->_user.getFd() << " bits states " << std::bitset<3>(this->_user.isRegisted()).to_string();
+	Logging::info() << "Client " << this->_user.getFd() << " bits states " << std::bitset<3>(this->_user.getFlags()).to_string();
 	#endif
 
-	return (info);
+	// If the user is not register
+	if (_handler_info.user.snapshot_registration != ::User::REGISTER && _user.getFlags() == ::User::REGISTER)
+	{
+		#ifdef DEBUG
+		Logging::info() << "Client " << this->_user.getFd() << " bits states " << std::bitset<3>(this->_user.getFlags()).to_string();
+		#endif
+
+		// Send him every welcome message
+		_addToBroadcast(_user, replies::build(RPL_WELCOME, _handler_info));
+		_addToBroadcast(_user, replies::build(RPL_YOURHOST, _handler_info));
+		_addToBroadcast(_user, replies::build(RPL_CREATED, _handler_info));
+		_addToBroadcast(_user, replies::build(RPL_MYINFO, _handler_info));
+		_addToBroadcast(_user, replies::build(RPL_ISUPPORT, _handler_info));
+		_addToBroadcast(_user, replies::build(ERR_NOMOTD, _handler_info));
+	}
+	// If the user have joined some channel
+	// else if (!(joined_channel = _user.getChannelJoined()).empty())
+	// {
+	// 	std::vector<Channel *>::const_iterator it = joined_channel.begin();
+	// 	for ( ; it != joined_channel.end() ; ++it)
+	// 	{
+	// 		_addToBroadcast(*it, const std::string &message)
+	// 	}
+	// }
+	return (this->_handler_info);
 }

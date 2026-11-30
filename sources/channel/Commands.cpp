@@ -1,17 +1,9 @@
 #include "includes/channel/Commands.hpp"
 #include "includes/User.hpp"
 #include "includes/namespace/Replies.hpp"
+#include "includes/namespace/helper.hpp"
 #include <cctype>
 #include <sstream>
-
-//	Helpers
-
-static std::string toLower(std::string str)
-{
-	for (size_t i = 0; i < str.size(); ++i)
-		str[i] = std::tolower(static_cast <unsigned char>(str[i]));
-	return (str);
-}
 
 //	Garde les morceaux vides pour que les cles de "JOIN #a,#b ,cle" restent alignees sur les channels
 static std::vector <std::string> split(const std::string &str, char sep)
@@ -155,7 +147,7 @@ ChannelCommands &ChannelCommands::operator=(const ChannelCommands &cpy)
 
 Channel *ChannelCommands::getChannel(const std::string &name)
 {
-	std::map <std::string, Channel>::iterator it = this->_channels.find(toLower(name));
+	std::map <std::string, Channel>::iterator it = this->_channels.find(helper::strToLower(name));
 
 	if (it == this->_channels.end())
 		return (NULL);
@@ -168,7 +160,7 @@ void ChannelCommands::deleteIfEmpty(const std::string &name)
 	const Channel *chan = this->getChannel(name);
 
 	if (chan && chan->isChannelEmpty())
-		this->_channels.erase(toLower(name));
+		this->_channels.erase(helper::strToLower(name));
 }
 
 //	JOIN <channel>{,<channel>} [<key>{,<key>}]
@@ -203,7 +195,7 @@ void ChannelCommands::joinOne(User &sender, const std::string &name, const std::
 	Channel *chan = this->getChannel(name);
 	if (!chan)
 	{
-		chan = &this->_channels.insert(std::make_pair(toLower(name), Channel(name, &sender))).first->second;
+		chan = &this->_channels.insert(std::make_pair(helper::strToLower(name), Channel(name, &sender))).first->second;
 	}
 	else
 	{

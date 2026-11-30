@@ -76,10 +76,11 @@ class User
 		bool	addChannel(Channel *channel) throw();
 		bool	removeChannel(Channel &channel) throw();
 		bool	removeChannel(Channel *channel) throw();
-		Channel *getChannelByName(std::string &channel_name) const throw();
+		Channel *getChannelByName(const std::string &channel_name) const throw();
+		const std::vector<Channel *>	&getChannelJoined(void) const throw();
 
 		// --- USER COMMAND ---
-		uint8_t	isRegisted(void) const throw();
+		uint8_t	getFlags(void) const throw();
 		void	setFlag(uint8_t flag) throw();
 
 		// --- Wrapper ---

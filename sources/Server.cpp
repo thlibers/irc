@@ -3,6 +3,7 @@
 #include "includes/Logging.hpp"
 #include "includes/namespace/Replies.hpp"
 #include "includes/User.hpp"
+#include "includes/channel/Channel.hpp"
 #include "includes/irc.hpp"
 #include <cstddef>
 #include <new>
@@ -44,7 +45,7 @@ static std::string	currentTimestamp(void)
  * @param password the password to provided to enter on the connect on the server
  * @note  An memory allocation is done to create the dispatcher object
  */
-Server::Server(const uint16_t port, const std::string &password): _port(port), _psswd(password), _listenfd(-1), _running(false), _create_at(currentTimestamp())
+Server::Server(const uint16_t port, const std::string &password): _port(port), _listenfd(-1), _running(false), _create_at(currentTimestamp()), _psswd(password)
 {
 	// Create the dispatcher object, the "std::nothrow" avoid new to throw a std::bad_alloc exception.
 	// Ive do this to get a nice message output instead of a regular "Allocation failed: std::bad_alloc"
@@ -71,9 +72,21 @@ Server::~Server()
 		++it)
 	{
 		close(it->first);
+		// Same cleanup as Disconnect: no channel must survive with a
+		// pointer on a deleted member
+		this->_cleanupUserChannels(it->second);
 		delete it->second;
 	}
 	_clients.clear();
+	// Safety net: a channel still in the map at this point (a guests-only
+	// channel for example) is deleted, the map dies with the server
+	for (std::map<std::string, Channel *>::iterator it = _channel.begin();
+		it != _channel.end();
+		++it)
+	{
+		delete (it->second);
+	}
+	_channel.clear();
 	if(_listenfd != -1)
 		close(_listenfd);
 }
@@ -91,7 +104,7 @@ std::map<int, User *>	&Server::getClients(void)
  * @brief  Get the vector with every channel on it
  * @return The std::vector with every "Channel *"
  */
-std::vector<Channel *>	&Server::getChannels(void)
+std::map<std::string, Channel *>	&Server::getChannels(void)
 {
 	return (this->_channel);
 }
@@ -347,6 +360,50 @@ bool Server::Receive(int fd)
 	return true;
 }
 /*
+ * @name   _cleanupUserChannels
+ * @brief  Unlink a user from every channel he has joined before his deletion
+ * @param  user, the User about to be deleted, still alive
+ * @note:
+ *     - bidirectional: each channel forgets him (member, operator, guest)
+ *       and he forgets each channel, nobody keeps a dangling pointer
+ *     - rmMember() already removes the operator status, only the invite
+ *       is left to clean with rmGuest()
+ *     - a channel left empty has no reason to be: the _channel map owns
+ *       it, so it is deleted and erased from the map
+ *     - the joined list is copied first: removeChannel() modifies it
+ *       while we walk through it
+ *     - must be called BEFORE every "delete user" (Disconnect, ~Server)
+ */
+void Server::_cleanupUserChannels(User *user)
+{
+	if (!user)
+		return ;
+
+	const std::vector<Channel *>	joined = user->getChannelJoined();
+
+	for (size_t i = 0; i < joined.size(); i++)
+	{
+		Channel	*channel = joined[i];
+
+		if (!channel)
+			continue ;
+		// The channel forgets the user (member + operator, then the invite)...
+		channel->rmMember(user);
+		channel->rmGuest(user);
+		// ...and the user forgets the channel
+		user->removeChannel(channel);
+
+		// An empty channel is destroyed: nobody must keep a pointer on
+		// a deleted channel
+		if (channel->isChannelEmpty())
+		{
+			this->_channel.erase(channel->getName());
+			delete (channel);
+		}
+	}
+}
+
+/*
  * @brief: ferme la connexion d un client et oublie tout ce qui le concerne.
  * @param: i, l index du client dans _pollfds (pas son fd)
  * @note:
@@ -365,6 +422,9 @@ void Server::Disconnect(size_t i)
 		// a pointer on him can check isAlive() between the mark and the
 		// cleanup instead of using a stale User
 		it->second->setAlive(false);
+		// The user is unlinked from every channel before the delete: the
+		// channels would keep a dangling pointer on him otherwise
+		this->_cleanupUserChannels(it->second);
 		delete it->second;
 		_clients.erase(it);
 	}

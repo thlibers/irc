@@ -32,13 +32,14 @@ public :
 	Channel(const Channel &cpy);
 	Channel &operator=(const Channel &cpy);
 
-	std::string 				getName() const;
-	std::string 				getTopic() const;
-	const std::vector <User *> 	&getMember() const;
-	const std::vector <User *> 	&getOperator() const;
-	const std::vector <User *> 	&getGuest() const;
-	t_modes 					getMode() const;
-	User 						*getMemberByNick(const std::string &nick) const;
+	std::string 					getName() const;
+	std::string 					getTopic() const;
+	const std::vector <User *> 		&getMember() const;
+	const std::vector <User *> 		&getOperator() const;
+	const std::vector <User *> 		&getGuest() const;
+	t_modes 						getMode() const;
+	User 							*getMemberByNick(const std::string &nick) const;
+	const std::vector<std::string>	getMemberList(void) const;
 
 	bool isMember(const std::string &nick) const;
 	bool isMember(const User *mem) const;

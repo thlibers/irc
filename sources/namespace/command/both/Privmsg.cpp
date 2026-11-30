@@ -12,8 +12,8 @@
 
 // NOT FINISH, NEED TO MERGE WITH channel/Commands
 
-command::Privmsg::Privmsg(::User &user, const ::Message &message, std::map<int, ::User *> &user_map) :
-		ACommand(user, message),
+command::Privmsg::Privmsg(::User &user, const ::Message &message, std::map<int, ::User *> &user_map, s_handler_info &handler_info) :
+		ACommand(user, message, handler_info),
 		_user_map(user_map)
 {
 	std::vector<std::string> parameter = this->_message.getParameter();
@@ -60,7 +60,7 @@ static ::User	*findUserByNick(const std::string &nick, std::map<int, ::User *> &
 	return (NULL);
 }
 
-replies::t_return_info	command::Privmsg::run(void)
+s_handler_info	command::Privmsg::run(void)
 {
 	// RFC 1459 section 4.4.1: no target given
 	if (this->_channel.empty())
@@ -77,7 +77,7 @@ replies::t_return_info	command::Privmsg::run(void)
 
 		// A target who starts like a channel but is not a valid channel
 		// name is a malformed mask, not an unknown channel
-		if (!helper::validChannelName(this->_channel))
+		if (!helper::isValidChannelName(this->_channel))
 			return (this->_makeReturnInfo(ERR_BADCHANMASK, this->_channel));
 		// The sender can only talk in a channel he has joined
 		channel = this->_user.getChannelByName(this->_channel);

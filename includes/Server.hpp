@@ -19,17 +19,26 @@ class Channel;
 class Server
 {
 	private:
-		const uint16_t 				_port;				//port sur lequel ecouter (uint16_t == short == 65535, le nombre de port possible)
-		std::string					_psswd;				//mot de passe
-		int							_listenfd;			//socket(du serveur) qui attend les ecoutes
-		bool						_running;			//status, permet de sortir de la boucle au bon moment
-		std::vector<struct pollfd>	_pollfds;			// fd que la fonction poll() surveille
-		std::map<int, User*>		_clients;			// retrouver un client via son fd (chaque client a un fd et un objet de la classe client)
-		std::map<int, std::string>	_recvbuf;
-		std::map<int, std::string>	_sendbuf;
-		Dispatcher					*_dispatcher;		// A pointer the dispatcher object
-		std::vector<Channel *>		_channel;			// A vector who will store every channel availables
-		std::string					_create_at;			// Date et heure de lancement du serveur, envoyee dans 003 RPL_CREATED
+		// --- SOCKET RELATED DATA ---
+		const uint16_t 						_port;				//port sur lequel ecouter (uint16_t == short == 65535, le nombre de port possible)
+		int									_listenfd;			//socket(du serveur) qui attend les ecoutes
+		bool								_running;			//status, permet de sortir de la boucle au bon moment
+		std::vector<struct pollfd>			_pollfds;			// fd que la fonction poll() surveille
+		std::map<int, std::string>			_recvbuf;
+		std::map<int, std::string>			_sendbuf;
+
+		// --- IRC RELATED DATA ---
+		std::map<int, User*>				_clients;			// retrouver un client via son fd (chaque client a un fd et un objet de la classe client)
+		std::map<std::string, Channel *>	_channel;			// A vector who will store every channel currently available
+		std::string							_create_at;			// Date et heure de lancement du serveur, envoyee dans 003 RPL_CREATED
+		std::string							_psswd;				// mot de passe
+		Dispatcher							*_dispatcher;		// A pointer to the dispatcher object
+
+		// --- CLEANUP ---
+		// Unlink a user from every channel before his deletion: the
+		// channels forget him, he forgets them, and a channel left empty
+		// is destroyed (the server owns the channel map)
+		void _cleanupUserChannels(User *user);
 
 	public:
 		Server(const uint16_t port, const std::string &password);
@@ -47,8 +56,8 @@ class Server
 		// --- GETTER ---
 		// Used by the Dispatcher to reach the users, the channels and the
 		// password of the server through the Server class
-		std::map<int, User *>		&getClients(void);
-		std::vector<Channel *>		&getChannels(void);
-		std::string					&getPassword(void);
-		const std::string			&getCreateAt(void) const;
+		std::map<int, User *>				&getClients(void);
+		std::map<std::string, Channel *>	&getChannels(void);
+		std::string							&getPassword(void);
+		const std::string					&getCreateAt(void) const;
 };

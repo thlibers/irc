@@ -31,6 +31,10 @@ Dispatcher::Dispatcher(Server &server) :
 	_handler["PING"] = &Dispatcher::_handlerPing;
 	_handler["QUIT"] = &Dispatcher::_handlerQuit;
 	_handler["JOIN"] = &Dispatcher::_handlerJoin;
+	_handler["PART"] = &Dispatcher::_handlerPart;
+	_handler["NAMES"] = &Dispatcher::_handlerNames;
+	_handler["MODE"] = &Dispatcher::_handlerMode;
+	_handler["CAP"] = &Dispatcher::_handlerCap;
 	// _handler["PRIVMSG"] = &Dispatcher::_handlerPrivmsg;
 }
 /*
@@ -51,6 +55,7 @@ static bool isRegistrationCommand(const std::string &cmd)
 	return (   cmd == "PASS"
 			|| cmd == "NICK"
 			|| cmd == "USER"
+			|| cmd == "CAP"
 			|| cmd == "PING"
 			|| cmd == "QUIT");
 }
@@ -60,11 +65,11 @@ static bool isRegistrationCommand(const std::string &cmd)
  * @param The file descriptior associated with the user
  * @param A Message object who contain the line with every information
  */
-replies::t_return_info	Dispatcher::_handlerPass(int fd, const Message &msg)
+s_handler_info	Dispatcher::_handlerPass(int fd, const Message &msg)
 {
 	User	*usr = this->_server.getClients()[fd];
 
-	command::Pass	pass(*usr, msg, this->_server.getPassword());
+	command::Pass	pass(*usr, msg, this->_server.getPassword(), _handler_info);
 	return (pass.run());
 }
 /*
@@ -73,11 +78,11 @@ replies::t_return_info	Dispatcher::_handlerPass(int fd, const Message &msg)
  * @param The file descriptior associated with the user
  * @param A Message object who contain the line with every information
  */
-replies::t_return_info	Dispatcher::_handlerNick(int fd, const Message &msg)
+s_handler_info	Dispatcher::_handlerNick(int fd, const Message &msg)
 {
 	User	*usr = this->_server.getClients()[fd];
 
-	command::Nick	nick(*usr, msg, this->_server.getClients());
+	command::Nick	nick(*usr, msg, this->_server.getClients(), _handler_info);
 	return (nick.run());
 }
 /*
@@ -86,11 +91,11 @@ replies::t_return_info	Dispatcher::_handlerNick(int fd, const Message &msg)
  * @param The file descriptior associated with the user
  * @param A Message object who contain the line with every information
  */
-replies::t_return_info	Dispatcher::_handlerUser(int fd, const Message &msg)
+s_handler_info	Dispatcher::_handlerUser(int fd, const Message &msg)
 {
 	User	*usr = this->_server.getClients()[fd];
 
-	command::User	user(*usr, msg);
+	command::User	user(*usr, msg, _handler_info);
 	return (user.run());
 }
 /*
@@ -99,44 +104,100 @@ replies::t_return_info	Dispatcher::_handlerUser(int fd, const Message &msg)
  * @param The file descriptior associated with the user
  * @param A Message object who contain the line with every information
  */
-replies::t_return_info	Dispatcher::_handlerPrivmsg(int fd, const Message &msg)
+// s_handler_info	Dispatcher::_handlerPrivmsg(int fd, const Message &msg)
+// {
+// 	User	*usr = this->_server.getClients()[fd];
+//
+// 	command::Privmsg	privmsg(*usr, msg this->_server.getClients());
+// 	return (privmsg.run());
+// }
+
+s_handler_info	Dispatcher::_handlerPing(int fd, const Message &msg)
 {
 	User	*usr = this->_server.getClients()[fd];
 
-	command::Privmsg	privmsg(*usr, msg, this->_server.getClients());
-	return (privmsg.run());
-}
-
-replies::t_return_info	Dispatcher::_handlerPing(int fd, const Message &msg)
-{
-	User	*usr = this->_server.getClients()[fd];
-
-	command::Ping	ping(*usr, msg);
-	replies::t_return_info	rtn_i = ping.run();
+	command::Ping	ping(*usr, msg, _handler_info);
+	s_handler_info	rtn_i = ping.run();
 
 	// PONG is the only reply who is not a numeric: it cannot pass through
 	// replies::build(). The token came back in the target field, the echo
 	// is queued here, where the server is reachable
 	if (rtn_i.exit_code == 0)
-		this->_server.QueueMessage(fd, err::pong(rtn_i.target));
+		this->_server.QueueMessage(fd, err::pong(rtn_i.user.target));
 	return (rtn_i);
 }
 
-replies::t_return_info	Dispatcher::_handlerQuit(int fd, const Message &msg)
+s_handler_info	Dispatcher::_handlerQuit(int fd, const Message &msg)
 {
 	User	*usr = this->_server.getClients()[fd];
 
-	command::Quit	quit(*usr, msg);
+	command::Quit	quit(*usr, msg, _handler_info);
 	return (quit.run());
 }
 
-replies::t_return_info	Dispatcher::_handlerJoin(int fd, const Message &msg)
+s_handler_info	Dispatcher::_handlerJoin(int fd, const Message &msg)
 {
 	User	*usr = this->_server.getClients()[fd];
 	(void)msg; // Shut up
 
-	command::Join	join(*usr, msg);
+	command::Join	join(*usr, msg, _handler_info, _server.getChannels());
 	return (join.run());
+}
+
+/*
+ * @name _handlerPart
+ * @brief This function is the handler for the PART command
+ * @param The file descriptor associated with the user
+ * @param A Message object who contain the line with every information
+ */
+s_handler_info	Dispatcher::_handlerPart(int fd, const Message &msg)
+{
+	User	*usr = this->_server.getClients()[fd];
+
+	command::Part	part(*usr, msg, _handler_info, _server.getChannels());
+	return (part.run());
+}
+
+/*
+ * @name _handlerNames
+ * @brief This function is the handler for the NAMES command
+ * @param The file descriptor associated with the user
+ * @param A Message object who contain the line with every information
+ */
+s_handler_info	Dispatcher::_handlerNames(int fd, const Message &msg)
+{
+	User	*usr = this->_server.getClients()[fd];
+
+	command::Names	names(*usr, msg, _handler_info, _server.getChannels());
+	return (names.run());
+}
+
+/*
+ * @name _handlerMode
+ * @brief This function is the handler for the MODE command
+ * @param The file descriptor associated with the user
+ * @param A Message object who contain the line with every information
+ */
+s_handler_info	Dispatcher::_handlerMode(int fd, const Message &msg)
+{
+	User	*usr = this->_server.getClients()[fd];
+
+	command::Mode	mode(*usr, msg, _handler_info, _server.getChannels());
+	return (mode.run());
+}
+
+/*
+ * @name _handlerCap
+ * @brief This function is the handler for the CAP command
+ * @param The file descriptor associated with the user
+ * @param A Message object who contain the line with every information
+ */
+s_handler_info	Dispatcher::_handlerCap(int fd, const Message &msg)
+{
+	User	*usr = this->_server.getClients()[fd];
+
+	command::Cap	cap(*usr, msg, _handler_info);
+	return (cap.run());
 }
 
 /*
@@ -163,11 +224,16 @@ Dispatcher::Handler	Dispatcher::_getHandler(const std::string &cmd)
  */
 void Dispatcher::executeCommand(int user_fd, const std::string &raw_message)
 {
+	std::map<int, User *>							map = this->_server.getClients();
 	// Get the "User" class of the user using the fd who send a command
-	std::map<int, User *>::const_iterator			user = this->_server.getClients().find(user_fd);
+	std::map<int, User *>::const_iterator			user = map.find(user_fd);
 	// The pointer to the handler who is the command to execute
 	Handler											handler;
 
+	// Clear every old command buffer
+	_handler_info.clear();
+
+	// Improbable case but if an fd doesnt have User object associated
 	if (!user->second)
 		return;
 
@@ -175,48 +241,48 @@ void Dispatcher::executeCommand(int user_fd, const std::string &raw_message)
 	Logging::info() << "Client " << (*user).second->getFd() << " want to execute " << raw_message;
 	#endif
 
-	// Parse the recieve line
+	// Parse the recieve line using the Message class
 	Message msg(raw_message);
 
 	// Append User information and message information on the context struct
-	replies::rtn_i_t	rtn_i(*(*user).second, msg, this->_server.getCreateAt());
+	s_handler_info	info(*(*user).second, msg, this->_server.getCreateAt());
 
-	// Go search for the correct handler
+	// Take the correct handler, if we not found it we query a message
+	// to the user and we return
 	if ((handler = _getHandler(msg.getCommand())) == NULL)
 	{
-		_server.QueueMessage(user_fd, replies::build(ERR_UNKNOWNCOMMAND,rtn_i));
+		_server.QueueMessage(user_fd, replies::build(ERR_UNKNOWNCOMMAND,info));
 		return;
 	}
 
-	// If a user is unregistered and try to executed a registered command who only work for registerd user
-	if ((*user).second->isRegisted() != User::REGISTER
+	// If a user is unregistered and try to executed a registered command who
+	// only work for registerd user
+	if ((*user).second->getFlags() != User::REGISTER
 		&& !isRegistrationCommand(msg.getCommand()))
 	{
-		_server.QueueMessage(user_fd, replies::build(ERR_NOTREGISTERED, rtn_i));
+		_server.QueueMessage(user_fd, replies::build(ERR_NOTREGISTERED, info));
 		return;
 	}
 
 	// Execute the command: the handler returns everything build() needs
-	rtn_i = (this->*(handler))(user_fd, msg);
+	info = (this->*(handler))(user_fd, msg);
 
-	rtn_i.date = this->_server.getCreateAt();
+	// Re setup the date where the server have een started
+	info.user.date = this->_server.getCreateAt();
 
-	// If the user wast register before and is now register, send a 001 message
-	if (rtn_i.snapshot_registration != User::REGISTER
-		&& (*user).second->isRegisted() == User::REGISTER)
+	// If we have to broadcast a message
+	if (!info.broadcasts.empty())
 	{
-		this->_server.QueueMessage(user_fd, replies::build(RPL_WELCOME, rtn_i));
-		this->_server.QueueMessage(user_fd, replies::build(RPL_YOURHOST, rtn_i));
-		this->_server.QueueMessage(user_fd, replies::build(RPL_CREATED, rtn_i));
-		this->_server.QueueMessage(user_fd, replies::build(RPL_MYINFO, rtn_i));
-		this->_server.QueueMessage(user_fd, replies::build(RPL_ISUPPORT, rtn_i));
-		this->_server.QueueMessage(user_fd, replies::build(ERR_NOMOTD, rtn_i));
+		for (t_broadcasts::iterator it = info.broadcasts.begin() ; it < info.broadcasts.end() ; ++it )
+		{
+			this->_server.QueueMessage(it->target_ptr->getFd(), it->message_to_send);
+		}
 	}
 	// If we have a rpl ou err to write (know it by checking the code that return our command)
-	else if (rtn_i.exit_code > 0)
+	if (info.exit_code > 0)
 	{
 		this->_server.QueueMessage(user_fd,
-								   replies::build(rtn_i.exit_code, rtn_i));
+								   replies::build(info.exit_code, info));
 	}
 }
 /*

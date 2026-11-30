@@ -5,14 +5,14 @@
 #include "includes/namespace/Replies.hpp"
 #include "includes/namespace/commands.hpp"
 
-command::Ping::Ping(::User &user, const ::Message &message) : ACommand(user, message)
+command::Ping::Ping(::User &user, const ::Message &message, s_handler_info &handler_info) : ACommand(user, message, handler_info)
 { ; }
 
 command::Ping::~Ping(void)
 { ; }
 
 
-replies::rtn_i_t	command::Ping::run(void)
+s_handler_info	command::Ping::run(void)
 {
 	// The vector with every parameter on it
 	const std::vector<std::string>	&params = this->_message.getParameter();
@@ -25,9 +25,9 @@ replies::rtn_i_t	command::Ping::run(void)
 	else if (!this->_message.getTextMessage().empty())
 		token = this->_message.getTextMessage();
 	else
-		return (replies::rtn_i_t(this->_user, this->_message, ERR_NOORIGIN));
+		return (this->_makeReturnInfo(ERR_NOORIGIN));
 
 	if (params.size() > 1 && params[1] != SERVER_NAME)
-		return (replies::rtn_i_t(this->_user, this->_message, ERR_NOSUCHSERVER));
+		return (this->_makeReturnInfo(ERR_NOSUCHSERVER));
 	return (this->_makeReturnInfo(0, token));
 }
