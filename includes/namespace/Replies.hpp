@@ -339,6 +339,22 @@ namespace err
 	{
 		return (build(code(ERR_INVALIDMODEPARAM), nick, target + " " + std::string(1, mode) + " " + param + " :" + description));
 	}
+
+	//	410 ERR_INVALIDCAPCMD : subcommand CAP inconnue (ex. "CAP FOO")
+	inline std::string	invalidCapCmd(const std::string &nick, const std::string &subcommand)
+	{
+		return (build(code(ERR_INVALIDCAPCMD), nick, subcommand + " :Invalid CAP command"));
+	}
+	//	CAP : ligne de negociation des capacites, pas un numerique : comme le
+	//	PONG la ligne se construit a la main, elle ne passe pas par build()
+	//	- nick : le nick du client, "*" tant qu'il n'a pas de nick (rpl::client)
+	//	- subcommand : LS / LIST / ACK / NAK, telle que le client l'a envoyee
+	//	- params : la liste de capacites (vide = aucune)
+	inline std::string	capLine(const std::string &nick, const std::string &subcommand,
+								const std::string &params)
+	{
+		return (":" SERVER_NAME " CAP " + rpl::client(nick) + " " + subcommand + " :" + params + "\r\n");
+	}
 	//	PONG : echo du token d un PING (keep-alive), pas un numerique : la
 	//	ligne se construit a la main, elle ne passe pas par build()
 	inline std::string	pong(const std::string &token)

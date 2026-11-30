@@ -181,6 +181,9 @@ namespace replies
 			case ERR_NOORIGIN:			return (err::noOrigin(rtn_i.user.nick));
 			case ERR_NOSUCHSERVER:		return (err::noSuchServer(rtn_i.user.nick, rtn_i.user.target));
 
+			//	CAP errors
+			case ERR_INVALIDCAPCMD:		return (err::invalidCapCmd(rtn_i.user.nick, rtn_i.user.target));
+
 			default:					return ("");
 		}
 	}
@@ -405,6 +408,7 @@ namespace command
 			std::map<std::string, Channel *> &_channel_map;	// A reference to the map who contain every channel
 
 			void	_joinAChannel(const std::string &channel_name, const std::string &channel_password);
+			void	_displayAChannel(Channel *&channel);
 		public:
 			Join(::User &user, const ::Message &message, s_handler_info &handler_info, std::map<std::string, Channel *> &channel_vec);
 			~Join(void);
@@ -435,6 +439,9 @@ namespace command
 	{
 		private:
 			std::map<std::string, Channel *>	&_channel_map;	// A reference to the map who contain every channel
+
+			void								_no_parameter(void);
+
 		public:
 			Names(::User &user, const ::Message &message, s_handler_info &handler_info, std::map<std::string, Channel *> &channel_map);
 			~Names(void);

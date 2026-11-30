@@ -8,6 +8,7 @@
 #include "includes/Message.hpp"
 #include "includes/irc.hpp"
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -17,6 +18,26 @@ command::Names::Names(::User &user, const ::Message &message, s_handler_info &ha
 { ; }
 
 command::Names::~Names(void) { ; }
+void	command::Names::_no_parameter(void)
+{
+	// Prepare the moving iterator for map who contain every channel
+	std::map<std::string, Channel *>::const_iterator	it = _channel_map.begin();
+
+	// Iterate through every elements of our map
+	for ( ; it != _channel_map.end() ; ++it)
+	{
+		// Prepare the moving iterator for the vector who contain every user on the channel
+		const std::vector<std::string>	user_list = (*it).second->getMemberList();
+
+		// Iterate through every user on the channel
+		for (std::vector<std::string>::const_iterator ite = user_list.begin(); ite < user_list.end(); ++ite)
+		{
+			// Prepare the message and append the name of everyone on the channel at the end of the line
+			_addToBroadcast(_user, rpl::namReply(_user.getNickname(), (*it).second->getName(), *ite));
+		}
+	}
+}
+
 /*
  * @name  run
  * @brief List the member(s) of one or more channel(s)
@@ -28,16 +49,42 @@ s_handler_info	command::Names::run(void)
 	// The optional comma separated channel list
 	const std::vector<std::string>	&params = _message.getParameter();
 
-	// TODO: for every requested channel, or every channel of the map if
-	// no parameter was given:
-	//  - send one 353 RPL_NAMREPLY per channel with the member list,
-	//    with the '@' prefix on the operators (Channel::getOperator)
-	//  - always follow it with a 366 RPL_ENDOFNAMES, even if the channel
-	//    does not exist
-	// Both replies are already available in the rpl namespace, use
-	// _addToBroadcast to queue them
-	(void)params;
-	(void)_channel_map;
+	// If the user doesnt give parameter, it should display every channel available
+	if (params.empty())
+		this->_no_parameter();
+	// If the user have give parameter, we will iterate through every parameter
+	// and list every channel that we want see the user list
+	else
+	{
+		// Initialize our iterator who will iterate through every parameter
+		std::vector<std::string>::const_iterator	it = params.begin();
+
+		// Loop through every parameter
+		for ( ; it != params.end() ; ++it)
+		{
+			// Loop through every parameter
+			Channel	*channel = _channel_map[*it];
+
+			// If the channel doesnt exist
+			if (!channel)
+			{
+				// Say to the user that the channel doesnt exist
+				_addToBroadcast(_user, err::noSuchChannel(_user.getNickname(), *it));
+				continue;
+			}
+
+			std::vector< ::User * > user = channel->getMember();
+			std::vector< ::User * >::const_iterator ite = user.begin();
+
+			for ( ; ite != user.end() ; ++ite)
+			{
+				// Prepare the message and append the name of everyone on the channel at the end of the line
+				_addToBroadcast(_user, rpl::namReply(_user.getNickname(),  *it, (*ite)->getNickname()));
+			}
+		}
+	}
+	// Say that we have sent everything
+	_addToBroadcast(_user, rpl::endOfNames(_user.getNickname(), ""));
 
 	return (this->_handler_info);
 }
