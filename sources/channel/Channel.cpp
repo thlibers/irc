@@ -1,6 +1,7 @@
 #include "includes/channel/Channel.hpp"
 #include "includes/User.hpp"
 #include <algorithm>
+#include <vector>
 
 //	Helpers
 

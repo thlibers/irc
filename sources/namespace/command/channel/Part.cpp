@@ -17,31 +17,80 @@ command::Part::Part(::User &user, const ::Message &message, s_handler_info &hand
 { ; }
 
 command::Part::~Part(void) { ; }
+
+void command::Part::_leaveAChannel(const std::string &channel_name, const std::string &reason_of_leaving)
+{
+	Channel *channel = _channel_map[channel_name];
+
+	// If the channel doesnt exist
+	if (!channel)
+	{
+		#ifdef DEBUG
+		Logging::info() << "Client " << _user.getFd() << " want leave the channel " << channel_name << " but the channel doesnt exist";
+		#endif
+		_addToBroadcast(_user, err::noSuchChannel(_user.getNickname(), channel_name));
+		return;
+	}
+	// If the user is not part of the channel
+	if (!channel->isMember(&_user))
+	{
+		#ifdef DEBUG
+		Logging::info() << "Client " << _user.getFd() << " want leave the channel " << channel_name << " but he is not part of the channel";
+		#endif
+		_addToBroadcast(_user, err::notOnChannel(_user.getNickname(), channel_name));
+		return;
+	}
+	// Crafted the line
+	std::string line = ":" + helper::prefix(_user) + " PART " + channel_name;
+
+	// If the user doesnt have specify the reason of why is he leaving
+	if (!reason_of_leaving.empty())
+		line += " :" + reason_of_leaving;
+
+	// Broadcast to every user on the channel that the guy have leaved
+	_addToBroadcast(*channel, line + "\r\n");
+
+	// Remove the user from the channel
+	channel->rmMember(&_user);
+	_user.removeChannel(channel);
+	#ifdef DEBUG
+	Logging::info() << "Client " << _user.getFd() << " have leave the channel " << channel_name;
+	#endif
+
+	// If the channel is now empty, we delete it
+	if (channel->membersNb() == 0)
+	{
+		#ifdef DEBUG
+		Logging::info() << "The channel " << channel_name << " have been deleted";
+		#endif
+		delete _channel_map[channel_name];
+		_channel_map.erase(channel_name);
+	}
+}
 /*
  * @name  run
  * @brief Make the user leave one or more channel(s)
  */
 s_handler_info	command::Part::run(void)
 {
-	// The first parameter is the comma separated channel list
 	const std::vector<std::string>	&params = _message.getParameter();
+	const std::string				&reason_of_leaving = _message.getRawMessage();
 
-	// PART needs at least one channel name (RFC 1459 section 4.2.2)
+	// Check if the user have put a parameter
 	if (params.empty() || params[0].empty())
 	{
-		_handler_info.exit_code = ERR_NEEDMOREPARAMS;
-		return (_handler_info);
+		#ifdef DEBUG
+		Logging::info() << "Client " << _user.getFd() << " doesnt have specify enought parameter";
+		#endif
+		return (this->_makeReturnInfo(ERR_NEEDMOREPARAMS));
 	}
 
-	// TODO: for every channel of the comma separated list:
-	//  - check that the channel exists, else ERR_NOSUCHCHANNEL
-	//  - check that the sender is a member of it, else ERR_NOTONCHANNEL
-	//  - remove the sender from the channel (Channel::rmMember), if the
-	//    channel becomes empty delete it from _channel_map
-	//  - remove the channel from the sender (User::removeChannel)
-	//  - broadcast ":<prefix> PART <channel> :<reason>" to every member,
-	//    the reason is the trailing text of the message if there is one
-	(void)_channel_map;
+	const std::vector <std::string> channels = helper::split(params[0], ',');
+	// Iterate through every channel names provided
+	for (size_t i = 0; i < channels.size(); ++i)
+		// If the guy have provided empty arguments
+		if (!channels[i].empty())
+			_leaveAChannel(channels[i], reason_of_leaving);
 
-	return (this->_handler_info);
+	return (this->_makeReturnInfo(0));
 }

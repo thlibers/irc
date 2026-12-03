@@ -239,6 +239,7 @@ namespace command
 			 *         sender for example), NULL = nobody excluded
 			 */
 			void	_addToBroadcast(::Channel &target, const std::string &message, const ::User *exclude = NULL);
+
 		public:
 			ACommand(::User &user, const ::Message &message, s_handler_info &handler_info);
 
@@ -349,12 +350,11 @@ namespace command
 			// The map with every connected user, used to check that the
 			// target of the message exists (ERR_NOSUCHNICK)
 			std::map<int, ::User *>		&_user_map;
-			// The first target given by the sender (channel or nick)
-			std::string					_channel;
-			// Every remaining target, only the first one is handled for now
-			std::vector<std::string>	_userlist;
+			// A reference to the map who contain every channel, used to
+			// check that the target channel exists (ERR_CANNOTSENDTOCHAN)
+			std::map<std::string, Channel *>	&_channel_map;
 		public:
-			Privmsg(::User &user, const ::Message &message, std::map<int, ::User *> &user_map, s_handler_info &handler_info);
+			Privmsg(::User &user, const ::Message &message, std::map<int, ::User *> &user_map, std::map<std::string, Channel *> &channel_map, s_handler_info &handler_info);
 			Privmsg(Privmsg &cpy);
 			~Privmsg(void);
 
@@ -424,6 +424,7 @@ namespace command
 	{
 		private:
 			std::map<std::string, Channel *>	&_channel_map;	// A reference to the map who contain every channel
+			void								_leaveAChannel(const std::string &channel_name, const std::string &reason_of_leaving);
 		public:
 			Part(::User &user, const ::Message &message, s_handler_info &handler_info, std::map<std::string, Channel *> &channel_map);
 			~Part(void);
@@ -440,7 +441,7 @@ namespace command
 		private:
 			std::map<std::string, Channel *>	&_channel_map;	// A reference to the map who contain every channel
 
-			void								_no_parameter(void);
+			void								_read_user_on_channel(Channel *channel);
 
 		public:
 			Names(::User &user, const ::Message &message, s_handler_info &handler_info, std::map<std::string, Channel *> &channel_map);
@@ -457,9 +458,28 @@ namespace command
 	{
 		private:
 			std::map<std::string, Channel *>	&_channel_map;	// A reference to the map who contain every channel
+
+			bool	isChannelName(const std::string &name);
+			bool	isValidChannelName(const std::string &name);
 		public:
 			Mode(::User &user, const ::Message &message, s_handler_info &handler_info, std::map<std::string, Channel *> &channel_map);
 			~Mode(void);
+
+			s_handler_info	run(void);
+	};
+	/*
+	 * @name  Topic
+	 * @brief Get or change the topic of a channel
+	 * @usage TOPIC <channel> [<topic>]
+	 */
+	class Topic : public ACommand
+	{
+		private:
+			std::map<std::string, Channel *>	&_channel_map;	// A reference to the map who contain every channel
+
+		public:
+			Topic(::User &user, const ::Message &message, s_handler_info &handler_info, std::map<std::string, Channel *> &channel_map);
+			~Topic(void);
 
 			s_handler_info	run(void);
 	};

@@ -89,5 +89,5 @@ s_handler_info	command::User::run(void)
 		_addToBroadcast(_user, replies::build(RPL_ISUPPORT, _handler_info));
 		_addToBroadcast(_user, replies::build(ERR_NOMOTD, _handler_info));
 	}
-	return (this->_handler_info);
+	return (this->_makeReturnInfo(0));
 }

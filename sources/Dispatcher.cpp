@@ -34,8 +34,9 @@ Dispatcher::Dispatcher(Server &server) :
 	_handler["PART"] = &Dispatcher::_handlerPart;
 	_handler["NAMES"] = &Dispatcher::_handlerNames;
 	_handler["MODE"] = &Dispatcher::_handlerMode;
+	_handler["TOPIC"] = &Dispatcher::_handlerTopic;
 	_handler["CAP"] = &Dispatcher::_handlerCap;
-	// _handler["PRIVMSG"] = &Dispatcher::_handlerPrivmsg;
+	_handler["PRIVMSG"] = &Dispatcher::_handlerPrivmsg;
 }
 /*
  * @name:  Dispatcher
@@ -187,6 +188,20 @@ s_handler_info	Dispatcher::_handlerMode(int fd, const Message &msg)
 }
 
 /*
+ * @name _handlerTopic
+ * @brief This function is the handler for the TOPIC command
+ * @param The file descriptor associated with the user
+ * @param A Message object who contain the line with every information
+ */
+s_handler_info	Dispatcher::_handlerTopic(int fd, const Message &msg)
+{
+	User	*usr = this->_server.getClients()[fd];
+
+	command::Topic	topic(*usr, msg, _handler_info, _server.getChannels());
+	return (topic.run());
+}
+
+/*
  * @name _handlerCap
  * @brief This function is the handler for the CAP command
  * @param The file descriptor associated with the user
@@ -201,6 +216,20 @@ s_handler_info	Dispatcher::_handlerCap(int fd, const Message &msg)
 }
 
 /*
+ * @name _handlerCap
+ * @brief This function is the handler for the CAP command
+ * @param The file descriptor associated with the user
+ * @param A Message object who contain the line with every information
+ */
+s_handler_info	Dispatcher::_handlerPrivmsg(int fd, const Message &msg)
+{
+	User	*usr = this->_server.getClients()[fd];
+
+	command::Privmsg	privmsg(*usr, msg, _server.getClients(), _server.getChannels(), _handler_info);
+	return (privmsg.run());
+}
+
+/*
  * @name: _getHandler
  * @brief: This function will search to the correct handler
  * @param: The command name in string
@@ -212,7 +241,6 @@ Dispatcher::Handler	Dispatcher::_getHandler(const std::string &cmd)
 	it_handler = this->_handler.find(cmd);
 	if (it_handler == _handler.end())
 		return (NULL);
-	// idk
 	return (it_handler->second);
 }
 /*

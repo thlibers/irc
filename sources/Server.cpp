@@ -13,6 +13,7 @@
 #include <cerrno>
 #include <csignal>
 #include <ctime>
+#include <vector>
 
 static volatile sig_atomic_t g_signal = 0;
 /*
@@ -387,6 +388,7 @@ void Server::_cleanupUserChannels(User *user)
 
 		if (!channel)
 			continue ;
+
 		// The channel forgets the user (member + operator, then the invite)...
 		channel->rmMember(user);
 		channel->rmGuest(user);
@@ -422,9 +424,11 @@ void Server::Disconnect(size_t i)
 		// a pointer on him can check isAlive() between the mark and the
 		// cleanup instead of using a stale User
 		it->second->setAlive(false);
+
 		// The user is unlinked from every channel before the delete: the
 		// channels would keep a dangling pointer on him otherwise
 		this->_cleanupUserChannels(it->second);
+
 		delete it->second;
 		_clients.erase(it);
 	}

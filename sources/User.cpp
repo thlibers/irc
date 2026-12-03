@@ -281,3 +281,12 @@ User	*User::createNewUser(std::string &nickname,
 	new_user = new(std::nothrow) User(nickname, username, realname);
 	return (new_user);
 }
+// void	User::tellDisconnect(void)
+// {
+// 	std::vector<Channel *>::const_iterator it = _channel_joined.begin();
+//
+// 	for ( ; it != _channel_joined.end() ; ++it)
+// 	{
+// 		std::vector<User *>::const_iterator
+// 	}
+// }

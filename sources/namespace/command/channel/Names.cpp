@@ -18,26 +18,18 @@ command::Names::Names(::User &user, const ::Message &message, s_handler_info &ha
 { ; }
 
 command::Names::~Names(void) { ; }
-void	command::Names::_no_parameter(void)
+void	command::Names::_read_user_on_channel(Channel *channel)
 {
-	// Prepare the moving iterator for map who contain every channel
-	std::map<std::string, Channel *>::const_iterator	it = _channel_map.begin();
+	// Prepare the moving iterator for the vector who contain every user on the channel
+	const std::vector<std::string>	user_list = channel->getMemberList();
 
-	// Iterate through every elements of our map
-	for ( ; it != _channel_map.end() ; ++it)
+	// Iterate through every user on the channel
+	for (std::vector<std::string>::const_iterator ite = user_list.begin(); ite < user_list.end(); ++ite)
 	{
-		// Prepare the moving iterator for the vector who contain every user on the channel
-		const std::vector<std::string>	user_list = (*it).second->getMemberList();
-
-		// Iterate through every user on the channel
-		for (std::vector<std::string>::const_iterator ite = user_list.begin(); ite < user_list.end(); ++ite)
-		{
-			// Prepare the message and append the name of everyone on the channel at the end of the line
-			_addToBroadcast(_user, rpl::namReply(_user.getNickname(), (*it).second->getName(), *ite));
-		}
+		// Prepare the message and append the name of everyone on the channel at the end of the line
+		_addToBroadcast(_user, rpl::namReply(_user.getNickname(), channel->getName(), *ite));
 	}
 }
-
 /*
  * @name  run
  * @brief List the member(s) of one or more channel(s)
@@ -51,7 +43,14 @@ s_handler_info	command::Names::run(void)
 
 	// If the user doesnt give parameter, it should display every channel available
 	if (params.empty())
-		this->_no_parameter();
+	{
+		// Prepare the moving iterator for map who contain every channel
+		std::map<std::string, Channel *>::const_iterator	it = _channel_map.begin();
+
+		// Iterate through every elements of our map
+		for ( ; it != _channel_map.end() ; ++it)
+			_read_user_on_channel((*it).second);
+	}
 	// If the user have give parameter, we will iterate through every parameter
 	// and list every channel that we want see the user list
 	else
@@ -72,19 +71,11 @@ s_handler_info	command::Names::run(void)
 				_addToBroadcast(_user, err::noSuchChannel(_user.getNickname(), *it));
 				continue;
 			}
-
-			std::vector< ::User * > user = channel->getMember();
-			std::vector< ::User * >::const_iterator ite = user.begin();
-
-			for ( ; ite != user.end() ; ++ite)
-			{
-				// Prepare the message and append the name of everyone on the channel at the end of the line
-				_addToBroadcast(_user, rpl::namReply(_user.getNickname(),  *it, (*ite)->getNickname()));
-			}
+			_read_user_on_channel(channel);
 		}
 	}
 	// Say that we have sent everything
 	_addToBroadcast(_user, rpl::endOfNames(_user.getNickname(), ""));
 
-	return (this->_handler_info);
+	return (this->_makeReturnInfo(0));
 }

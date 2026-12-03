@@ -23,6 +23,7 @@
 
 #define EUSER_CREATION "ERROR: The server failed to allocated memory for you\r\n"
 
+#define TOPICLEN 256
 
 /*
  * ===================

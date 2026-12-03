@@ -74,5 +74,5 @@ s_handler_info	command::Cap::run(void)
 	}
 	else
 		return (this->_makeReturnInfo(ERR_INVALIDCAPCMD, subcommand));
-	return (this->_handler_info);
+	return (this->_makeReturnInfo(0));
 }

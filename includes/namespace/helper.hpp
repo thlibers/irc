@@ -61,5 +61,6 @@ namespace helper
 
 	bool						isChannelName(const std::string &name);
 	bool						isValidChannelName(const std::string &name);
+	bool						isValidNickname(const std::string &nick);
 	std::string					prefix(User &user);
 }

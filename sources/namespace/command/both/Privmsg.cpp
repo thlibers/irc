@@ -1,6 +1,8 @@
 
 #include "includes/namespace/commands.hpp"
+#include "includes/namespace/Replies.hpp"
 #include "includes/namespace/helper.hpp"
+#include "includes/channel/Channel.hpp"
 #include "includes/Message.hpp"
 #include "includes/User.hpp"
 #include "includes/irc.hpp"
@@ -10,30 +12,15 @@
 #include <string>
 #include <vector>
 
-// NOT FINISH, NEED TO MERGE WITH channel/Commands
-
-command::Privmsg::Privmsg(::User &user, const ::Message &message, std::map<int, ::User *> &user_map, s_handler_info &handler_info) :
+command::Privmsg::Privmsg(::User &user, const ::Message &message, std::map<int, ::User *> &user_map, std::map<std::string, Channel *> &channel_map, s_handler_info &handler_info) :
 		ACommand(user, message, handler_info),
-		_user_map(user_map)
-{
-	std::vector<std::string> parameter = this->_message.getParameter();
-	std::vector<std::string>::const_iterator it = parameter.begin();
-	std::vector<std::string>::const_iterator ite = parameter.end();
-
-	while (it != ite)
-	{
-		if (this->_channel.empty())
-			this->_channel = *it;
-		else
-			this->_userlist.push_back(*it);
-		++it;
-	}
-}
+		_user_map(user_map),
+		_channel_map(channel_map)
+{ ; }
 command::Privmsg::Privmsg(Privmsg &cpy) :
 		ACommand(cpy),
 		_user_map(cpy._user_map),
-		_channel(cpy._channel),
-		_userlist(cpy._userlist)
+		_channel_map(cpy._channel_map)
 { ; }
 command::Privmsg::~Privmsg(void) { ; }
 
@@ -60,40 +47,77 @@ static ::User	*findUserByNick(const std::string &nick, std::map<int, ::User *> &
 	return (NULL);
 }
 
+/*
+ * @brief: Build the PRIVMSG line relayed to the receivers
+ * @param: sender, the user who sent the message
+ * @param: target, the target the message was sent to (channel or nick)
+ * @param: text, the text message itself
+ * @return: ":<prefix> PRIVMSG <target> :<text>\r\n"
+ */
+static std::string	privmsgLine(::User &sender, const std::string &target, const std::string &text)
+{
+	return (":" + helper::prefix(sender) + " PRIVMSG " + target + " :" + text + "\r\n");
+}
+
+/*
+ * @name  run
+ * @brief Relay a text message to one or more targets, users or channels
+ * @note  Every target is independant (RFC 1459 section 4.4.1): the Message
+ *        class has already split the comma separated list, an error on one
+ *        target is answered to the sender and the next targets are still
+ *        processed
+ */
 s_handler_info	command::Privmsg::run(void)
 {
-	// RFC 1459 section 4.4.1: no target given
-	if (this->_channel.empty())
+	const std::vector<std::string>	&params = _message.getParameter();
+	const std::string				&text = _message.getTextMessage();
+
+	if (params.empty())
 		return (this->_makeReturnInfo(ERR_NORECIPIENT));
-	// RFC 1459 section 4.4.1: no text to send (missing or empty ":...")
-	if (this->_message.getTextMessage().empty())
+	if (text.empty())
 		return (this->_makeReturnInfo(ERR_NOTEXTTOSEND));
 
-	// A channel target always starts with a channel prefix (RFC 1459
-	// section 1.3), every other target is a nickname
-	if (helper::isSet(this->_channel[0], SPECIAL_SET))
+	for (size_t i = 0; i < params.size(); ++i)
 	{
-		Channel	*channel;
+		const std::string	&target = params[i];
 
-		// A target who starts like a channel but is not a valid channel
-		// name is a malformed mask, not an unknown channel
-		if (!helper::isValidChannelName(this->_channel))
-			return (this->_makeReturnInfo(ERR_BADCHANMASK, this->_channel));
-		// The sender can only talk in a channel he has joined
-		channel = this->_user.getChannelByName(this->_channel);
-		if (channel == NULL)
-			return (this->_makeReturnInfo(ERR_CANNOTSENDTOCHAN, this->_channel));
-		// TODO: once the server owns its channel list, split the errors:
-		// an unknown channel answers ERR_NOSUCHNICK, a channel where the
-		// sender is not a member answers ERR_CANNOTSENDTOCHAN
-		// TODO: relay the text message to every member of the channel
-		return (this->_makeReturnInfo(0));
+		if (helper::isChannelName(target))
+		{
+			// A target who starts like a channel but is not a valid
+			// channel name is a malformed mask, not an unknown channel
+			if (!helper::isValidChannelName(target))
+			{
+				_addToBroadcast(_user, err::badChanMask(_user.getNickname(), target));
+				continue ;
+			}
+			// The channel must exist on the server
+			Channel	*channel = _channel_map[target];
+			if (channel == NULL)
+			{
+				_addToBroadcast(_user, err::noSuchChannel(_user.getNickname(), target));
+				continue ;
+			}
+			// The sender can only talk in a channel he has joined
+			if (!channel->isMember(&_user))
+			{
+				_addToBroadcast(_user, err::cannotSendToChan(_user.getNickname(), target));
+				continue ;
+			}
+			// Relay the text message to every member, the sender does
+			// not receive his own message back
+			_addToBroadcast(*channel, privmsgLine(_user, target, text), &_user);
+		}
+		else
+		{
+			// Nickname target: the message can only be delivered to a
+			// user who is connected
+			::User	*usr = findUserByNick(target, _user_map);
+
+			if (usr == NULL)
+				_addToBroadcast(_user, err::noSuchNick(_user.getNickname(), target));
+			else
+				_addToBroadcast(*usr, privmsgLine(_user, target, text));
+		}
 	}
-
-	// Nickname target: the message can only be delivered to a user who
-	// is connected
-	if (findUserByNick(this->_channel, this->_user_map) == NULL)
-		return (this->_makeReturnInfo(ERR_NOSUCHNICK, this->_channel));
-	// TODO: relay the text message to the target user
 	return (this->_makeReturnInfo(0));
 }

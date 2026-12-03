@@ -127,8 +127,7 @@ s_handler_info	command::Join::run(void)
 		#ifdef DEBUG
 		Logging::info() << "Client " << _user.getFd() << " doesnt provided enought params ";
 		#endif
-		_handler_info.exit_code = ERR_NEEDMOREPARAMS;
-		return (_handler_info);
+		return (this->_makeReturnInfo(ERR_NEEDMOREPARAMS));
 	}
 
 	// Put every provided channel name on a std::vector
@@ -150,5 +149,5 @@ s_handler_info	command::Join::run(void)
 			_joinAChannel(channels[i], "");
 	}
 
-	return (this->_handler_info);
+	return (this->_makeReturnInfo(0));
 }

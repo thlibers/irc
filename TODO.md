@@ -3,12 +3,13 @@
 
 - Commands :
 	- [x] : Implement JOIN
-	- [ ] : Implement MODE
-	- [ ] : Implement NAMES
-	- [ ] : Implement PART
-	- [ ] : Implement CAP (used by hexchat, irssi, ...)
-	- [ ] : Implement PRIVMSG (the channel one)
-	- [ ] : Finish PRIVMSG (the user one)
+	- [X] : Implement MODE
+	- [X] : Implement NAMES
+	- [X] : Implement PART
+	- [X] : Implement CAP (used by hexchat, irssi, ...)
+	- [X] : Implement PRIVMSG (the channel one)
+	- [X] : Implement PRIVMSG (the user one)
+	- [X] : Implement TODO
 - Checks :
 	- [ ] : CHeck for leaks (channel map might leak)
 	- [ ] : Check JOIN
@@ -18,3 +19,5 @@
 	- [ ] : Check NAMES
 	- [ ] : Check MODE
 	- [ ] : If a real irc client work on the server
+- Bug/features manquate :
+	- [ ] : Dire dans tous les channel quand quelqu'un ce deco

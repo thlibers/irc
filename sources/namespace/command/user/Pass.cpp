@@ -27,17 +27,11 @@ s_handler_info	command::Pass::run(void)
 
 	// If a client is already registered
 	if ((_user.getFlags() & ::User::REGISTER) == ::User::REGISTER)
-	{
-		_handler_info.exit_code = ERR_ALREADYREGISTRED;
-		return (this->_handler_info);
-	}
+		return (this->_makeReturnInfo(ERR_ALREADYREGISTRED));
 
 	// Check if the user have send empty parameter
 	if (params.empty() || params[0].empty())
-	{
-		_handler_info.exit_code = ERR_NEEDMOREPARAMS;
-		return (this->_handler_info);
-	}
+		return (this->_makeReturnInfo(ERR_NEEDMOREPARAMS));
 
 	// If the user have typed the wrong password. The extra parameters
 	// of the PASS command are ignored: like every IRC command the first
@@ -48,8 +42,7 @@ s_handler_info	command::Pass::run(void)
 		// Debug output
 		Logging::info() << this->_user.getFd() << " have typed the wrong password : " << params[0];
 		#endif
-		_handler_info.exit_code = ERR_PASSWDMISMATCH;
-		return (this->_handler_info);
+		return (this->_makeReturnInfo(ERR_PASSWDMISMATCH));
 	}
 
 	// Debug output
@@ -78,5 +71,5 @@ s_handler_info	command::Pass::run(void)
 		_addToBroadcast(_user, replies::build(RPL_ISUPPORT, _handler_info));
 		_addToBroadcast(_user, replies::build(ERR_NOMOTD, _handler_info));
 	}
-	return (this->_handler_info);
+	return (this->_makeReturnInfo(0));
 }

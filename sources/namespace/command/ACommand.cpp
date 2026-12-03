@@ -42,7 +42,6 @@ void	command::ACommand::_addToBroadcast(::User &target, const std::string &messa
 
 	this->_handler_info.broadcasts.push_back(broadcast);
 }
-
 /*
  * @name  _addToBroadcast
  * @brief Queue the same message for every member of a channel

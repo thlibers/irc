@@ -87,6 +87,7 @@ class User
 		static User	*createNewUser(std::string &nickname,
 								   std::string &username,
 								   std::string &realname);
+		void		tellDisconnect(void);
 };
 
 typedef std::vector<User*>::iterator		user_it;
