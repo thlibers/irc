@@ -102,10 +102,15 @@ class Client(threading.Thread):
 			self._recv += 1
 			self._emit("<<", raw)
 
-
 			line = raw.split(" ")
-			if line[1].upper == "PRIVMSG" and not line[2].startswith("#"):
-				self._send(f"PRIVMSG {line[0].removeprefix("!").split("!")} : tqt j'existe encore")
+			if len(line) >= 3 and line[1].upper() == "PRIVMSG":
+				# Prefix ":nick!user@host" -> sender nick
+				sender = line[0].lstrip(":").split("!")[0]
+				target = line[2]
+				# Private message (not a channel one): reply to the sender.
+				# Self-check avoids an infinite bot-to-bot reply loop.
+				if not target.startswith("#") and sender != self._nick:
+					self._send(f"PRIVMSG {sender} :tqt j'existe encore")
 
 
 	## @brief Send a random chat message when the (random) deadline is reached.
