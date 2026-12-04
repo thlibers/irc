@@ -16,7 +16,7 @@ typedef std::vector<Channel *>::iterator channel_it;
  */
 class User
 {
-	private:
+	protected:
 		// --- ATTRIBUTES ---
 
 		// The nickname of the user (should be unique)

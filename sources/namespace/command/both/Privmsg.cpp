@@ -90,13 +90,16 @@ s_handler_info	command::Privmsg::run(void)
 				_addToBroadcast(_user, err::badChanMask(_user.getNickname(), target));
 				continue ;
 			}
-			// The channel must exist on the server
-			Channel	*channel = _channel_map[target];
-			if (channel == NULL)
-			{
-				_addToBroadcast(_user, err::noSuchChannel(_user.getNickname(), target));
-				continue ;
-			}
+		// The channel must exist on the server
+		// find() et pas operator[] : operator[] insererait une entree NULL
+		// dans la map pour un channel inexistant
+		std::map<std::string, Channel *>::const_iterator	channel_it = _channel_map.find(target);
+		if (channel_it == _channel_map.end() || channel_it->second == NULL)
+		{
+			_addToBroadcast(_user, err::noSuchChannel(_user.getNickname(), target));
+			continue ;
+		}
+		Channel	*channel = channel_it->second;
 			// The sender can only talk in a channel he has joined
 			if (!channel->isMember(&_user))
 			{

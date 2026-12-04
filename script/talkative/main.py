@@ -8,7 +8,10 @@
 import os
 import sys
 
-from talkative import main
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import talkative
 
 if __name__ == "__main__":
-	main()
+	talkative.main()

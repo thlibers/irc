@@ -8,7 +8,7 @@ import curses
 import queue
 import time
 
-from src.talkative.client import Client
+from .client import Client
 
 
 ## @brief The TUI class, using a small tty.

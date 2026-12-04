@@ -25,19 +25,19 @@
 Dispatcher::Dispatcher(Server &server) :
 			_server(server)
 {
-	_handler["PASS"] = &Dispatcher::_handlerPass;
-	_handler["NICK"] = &Dispatcher::_handlerNick;
-	_handler["USER"] = &Dispatcher::_handlerUser;
-	_handler["PING"] = &Dispatcher::_handlerPing;
-	_handler["QUIT"] = &Dispatcher::_handlerQuit;
-	_handler["JOIN"] = &Dispatcher::_handlerJoin;
-	_handler["PART"] = &Dispatcher::_handlerPart;
-	_handler["NAMES"] = &Dispatcher::_handlerNames;
-	_handler["MODE"] = &Dispatcher::_handlerMode;
-	_handler["TOPIC"] = &Dispatcher::_handlerTopic;
-	_handler["KICK"] = &Dispatcher::_handlerKick;
-	_handler["CAP"] = &Dispatcher::_handlerCap;
-	_handler["PRIVMSG"] = &Dispatcher::_handlerPrivmsg;
+	_handler["PASS"]	= &Dispatcher::_handlerPass;
+	_handler["NICK"]	= &Dispatcher::_handlerNick;
+	_handler["USER"]	= &Dispatcher::_handlerUser;
+	_handler["PING"]	= &Dispatcher::_handlerPing;
+	_handler["QUIT"]	= &Dispatcher::_handlerQuit;
+	_handler["JOIN"]	= &Dispatcher::_handlerJoin;
+	_handler["PART"]	= &Dispatcher::_handlerPart;
+	_handler["NAMES"]	= &Dispatcher::_handlerNames;
+	_handler["MODE"]	= &Dispatcher::_handlerMode;
+	_handler["TOPIC"]	= &Dispatcher::_handlerTopic;
+	_handler["KICK"]	= &Dispatcher::_handlerKick;
+	_handler["CAP"]		= &Dispatcher::_handlerCap;
+	_handler["PRIVMSG"]	= &Dispatcher::_handlerPrivmsg;
 }
 /*
  * @name:  Dispatcher

@@ -38,7 +38,10 @@ s_handler_info	command::Topic::run(void)
 	if (params.empty() || params[0].empty())
 		return (this->_makeReturnInfo(ERR_NEEDMOREPARAMS));
 
-	Channel	*channel = _channel_map[params[0]];
+	// find() et pas operator[] : operator[] insererait une entree NULL
+	// dans la map pour un channel inexistant
+	std::map<std::string, Channel *>::const_iterator	channel_it = _channel_map.find(params[0]);
+	Channel	*channel = (channel_it == _channel_map.end()) ? NULL : channel_it->second;
 
 	// The channel must exist on the server
 	if (!channel)

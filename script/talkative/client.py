@@ -42,7 +42,7 @@ class Client(threading.Thread):
 	def __init__(self, client_id, host, port, password, channel, events, stop_event):
 		super().__init__(daemon=True, name=f"client-{client_id}")
 		self._id = client_id
-		self._nick = f"bot{client_id}"
+		self._nick = f"bot{client_id + 1}"
 		self._host = host
 		self._port = port
 		self._password = password
@@ -102,11 +102,11 @@ class Client(threading.Thread):
 			self._recv += 1
 			self._emit("<<", raw)
 
-			# Keep-alive: answer a server PING with a PONG
-			if raw.upper().startswith("PING"):
-				token = raw.split(" ", 1)[1].strip() if " " in raw else ""
-				self._send(f"PONG {token}".strip())
-				self._last = "pong"
+
+			line = raw.split(" ")
+			if line[1].upper == "PRIVMSG" and not line[2].startswith("#"):
+				self._send(f"PRIVMSG {line[0].removeprefix("!").split("!")} : tqt j'existe encore")
+
 
 	## @brief Send a random chat message when the (random) deadline is reached.
 	#

@@ -20,7 +20,10 @@ command::Part::~Part(void) { ; }
 
 void command::Part::_leaveAChannel(const std::string &channel_name, const std::string &reason_of_leaving)
 {
-	Channel *channel = _channel_map[channel_name];
+	// find() et pas operator[] : operator[] insererait une entree NULL
+	// dans la map pour un channel inexistant
+	std::map<std::string, Channel *>::const_iterator	channel_it = _channel_map.find(channel_name);
+	Channel *channel = (channel_it == _channel_map.end()) ? NULL : channel_it->second;
 
 	// If the channel doesnt exist
 	if (!channel)

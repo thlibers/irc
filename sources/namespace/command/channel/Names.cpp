@@ -61,17 +61,19 @@ s_handler_info	command::Names::run(void)
 		// Loop through every parameter
 		for ( ; it != params.end() ; ++it)
 		{
-			// Loop through every parameter
-			Channel	*channel = _channel_map[*it];
+			// find() et pas operator[] : operator[] creerait une entree NULL
+			// dans la map pour un channel inexistant, qu un NAMES sans
+			// parametre dereferencerait ensuite (segfault)
+			std::map<std::string, Channel *>::const_iterator	channel_it = _channel_map.find(*it);
 
 			// If the channel doesnt exist
-			if (!channel)
+			if (channel_it == _channel_map.end())
 			{
 				// Say to the user that the channel doesnt exist
 				_addToBroadcast(_user, err::noSuchChannel(_user.getNickname(), *it));
 				continue;
 			}
-			_read_user_on_channel(channel);
+			_read_user_on_channel(channel_it->second);
 		}
 	}
 	// Say that we have sent everything

@@ -227,7 +227,16 @@ void Server::Run()
 	for (std::map<int, User *>::const_iterator it = _clients.begin() ; it != _clients.end() ; ++it)
 	{
 		QueueMessage((*it).first, "ERROR :Server shutting down\r\n");
-		Send((*it).first);
+		// Send() prend un INDEX de _pollfds, pas un fd : on retrouve la case
+		// du client avant d envoyer, sinon operator[] abort hors limites
+		for (size_t i = 0; i < _pollfds.size(); i++)
+		{
+			if (_pollfds[i].fd == (*it).first)
+			{
+				Send(i);
+				break ;
+			}
+		}
 	}
 	Logging::info() << "Server have been stopped";
 }
