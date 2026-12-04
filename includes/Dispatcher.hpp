@@ -54,6 +54,7 @@ class Dispatcher
 		s_handler_info	_handlerNames(int fd, const Message &msg);
 		s_handler_info	_handlerMode(int fd, const Message &msg);
 		s_handler_info	_handlerTopic(int fd, const Message &msg);
+		s_handler_info	_handlerKick(int fd, const Message &msg);
 
 		Dispatcher::Handler		_getHandler(const std::string &cmd);
 

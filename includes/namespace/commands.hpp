@@ -483,6 +483,22 @@ namespace command
 
 			s_handler_info	run(void);
 	};
+	/*
+	 * @name  Kick
+	 * @brief Remove a user from a channel (operators only)
+	 * @usage KICK <channel> <user> [<comment>]
+	 */
+	class Kick : public ACommand
+	{
+		private:
+			std::map<std::string, Channel *>	&_channel_map;	// A reference to the map who contain every channel
+
+		public:
+			Kick(::User &user, const ::Message &message, s_handler_info &handler_info, std::map<std::string, Channel *> &channel_map);
+			~Kick(void);
+
+			s_handler_info	run(void);
+	};
 
 	//TEMPLATE CTRL+C ; CTRL+V
 // 	class UNSET : public ACommand

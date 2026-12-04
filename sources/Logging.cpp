@@ -6,12 +6,6 @@
 #include <new>
 
 /*
- * ==================
- * = LOGGING STREAM =
- * ==================
- */
-
-/*
  * @name: Stream
  * @brief: Open a new buffer for the given log level
  */

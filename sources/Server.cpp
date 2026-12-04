@@ -224,6 +224,11 @@ void Server::Run()
 			}
 		}
 	}
+	for (std::map<int, User *>::const_iterator it = _clients.begin() ; it != _clients.end() ; ++it)
+	{
+		QueueMessage((*it).first, "ERROR :Server shutting down\r\n");
+		Send((*it).first);
+	}
 	Logging::info() << "Server have been stopped";
 }
 

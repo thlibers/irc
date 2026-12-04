@@ -35,6 +35,7 @@ Dispatcher::Dispatcher(Server &server) :
 	_handler["NAMES"] = &Dispatcher::_handlerNames;
 	_handler["MODE"] = &Dispatcher::_handlerMode;
 	_handler["TOPIC"] = &Dispatcher::_handlerTopic;
+	_handler["KICK"] = &Dispatcher::_handlerKick;
 	_handler["CAP"] = &Dispatcher::_handlerCap;
 	_handler["PRIVMSG"] = &Dispatcher::_handlerPrivmsg;
 }
@@ -199,6 +200,20 @@ s_handler_info	Dispatcher::_handlerTopic(int fd, const Message &msg)
 
 	command::Topic	topic(*usr, msg, _handler_info, _server.getChannels());
 	return (topic.run());
+}
+
+/*
+ * @name _handlerKick
+ * @brief This function is the handler for the KICK command
+ * @param The file descriptor associated with the user
+ * @param A Message object who contain the line with every information
+ */
+s_handler_info	Dispatcher::_handlerKick(int fd, const Message &msg)
+{
+	User	*usr = this->_server.getClients()[fd];
+
+	command::Kick	kick(*usr, msg, _handler_info, _server.getChannels());
+	return (kick.run());
 }
 
 /*

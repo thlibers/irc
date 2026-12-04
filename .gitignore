@@ -5,3 +5,5 @@ ircserv
 *.o
 .cache
 vgcore*
+.venv
+__pycache__
