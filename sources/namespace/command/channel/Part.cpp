@@ -2,7 +2,7 @@
 #include "includes/namespace/commands.hpp"
 #include "includes/namespace/Replies.hpp"
 #include "includes/namespace/helper.hpp"
-#include "includes/channel/Channel.hpp"
+#include "includes/Channel.hpp"
 #include "includes/Logging.hpp"
 #include "includes/User.hpp"
 #include "includes/Message.hpp"
@@ -79,8 +79,8 @@ s_handler_info	command::Part::run(void)
 {
 	const std::vector<std::string>	&params = _message.getParameter();
 	// The reason is the trailing text after ':' ("PART #chan :brb"),
-	// NOT the raw line: getRawMessage() would prepend the whole
-	// "PART #chan :" to the reason in the broadcast
+	// NOT the raw line: building it from the raw line would prepend
+	// the whole "PART #chan :" to the reason in the broadcast
 	const std::string				&reason_of_leaving = _message.getTextMessage();
 
 	// Check if the user have put a parameter

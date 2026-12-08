@@ -34,7 +34,4 @@ class Message
 		const std::string				&getCommand(void) const throw();
 		const std::vector<std::string>	&getParameter(void) const throw();
 		const std::string				&getTextMessage(void) const throw();
-		const std::string				&getRawMessage(void) const throw();
-
-		void						debug(void) const throw();
 };

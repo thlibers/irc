@@ -2,7 +2,7 @@
 #include "includes/namespace/commands.hpp"
 #include "includes/namespace/Replies.hpp"
 #include "includes/namespace/helper.hpp"
-#include "includes/channel/Channel.hpp"
+#include "includes/Channel.hpp"
 #include "includes/Logging.hpp"
 #include "includes/User.hpp"
 #include "includes/Message.hpp"
@@ -21,20 +21,6 @@ command::Mode::~Mode(void) { ; }
 bool	command::Mode::isChannelName(const std::string &name)
 {
 	return (!name.empty() && (name[0] == '#' || name[0] == '&'));
-}
-
-//	Un prefixe + au moins un caractere, 50 maximum, sans espace, virgule, ":" ni caractere de controle
-bool	command::Mode::isValidChannelName(const std::string &name)
-{
-	if (!isChannelName(name) || name.size() < 2 || name.size() > 50)
-		return (false);
-	for (size_t i = 1; i < name.size(); ++i)
-	{
-		unsigned char c = name[i];
-		if (c == ' ' || c == ',' || c == ':' || c < 32 || c == 127)
-			return (false);
-	}
-	return (true);
 }
 
 static bool parseLimit(const std::string &str, size_t &limit)

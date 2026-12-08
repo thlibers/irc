@@ -379,11 +379,4 @@ namespace replies
 	// Import other namespace on the replies namespace
 	using namespace err;
 	using namespace rpl;
-
-	typedef enum s_code_type
-	{
-		CODE_TYPE_UNKNOWN = 0,
-		CODE_TYPE_ERROR,
-		CODE_TYPE_REPLY,
-	}				t_code_type;
 }

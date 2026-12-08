@@ -39,16 +39,6 @@ struct s_user
 		snapshot_registration(0),
 		fd(0)
 	{ ; };
-	s_user(const ::Message &msg) :
-		nick(),
-		username(),
-		host(SERVER_NAME),
-		date(),
-		command(msg.getCommand()),
-		target(),
-		snapshot_registration(0),
-		fd(-1)
-	{ ; };
 	s_user(const ::User &user, const ::Message &msg) :
 		nick(rpl::client(user.getNickname())),
 		username(user.getUsername()),
@@ -78,11 +68,6 @@ struct s_user
 	}
 };
 /*
- * @typdef t_users
- * @brief  Typedef to a vector of struct s_user
- */
-typedef std::vector<s_user> t_users ;
-/*
  * @struct s_broadcast
  * @brief  A struct who contain broadcasting information
  */
@@ -111,20 +96,6 @@ typedef struct s_handler_info
 		user(),
 		exit_code(0)
 	{;}
-	s_handler_info(const ::Message &msg) :
-		broadcasts(),
-		user(msg),
-		exit_code(0)
-	{ ; }
-	s_handler_info(const ::User &user, const ::Message &msg) :
-		broadcasts(),
-		user(user, msg),
-		exit_code(0)
-	{ ; }
-	s_handler_info(const ::User &user, const ::Message &msg, int code) :
-		user(user, msg),
-		exit_code(code)
-	{ ; }
 	s_handler_info(const ::User &user, const ::Message &msg, const std::string &date) :
 		broadcasts(),
 		user(user, msg, date),
@@ -245,42 +216,6 @@ namespace command
 
 			virtual ~ACommand(void) = 0;
 			virtual s_handler_info run(void) = 0;
-
-			class FailedExec : public std::exception
-		{
-			private:
-				uint16_t	_code;
-				std::string	_msg;
-
-			public:
-				FailedExec(void) :
-					_code(0),
-					_msg("")
-					{;}
-				FailedExec(std::string msg) :
-					_code(0),
-					_msg(msg)
-				{;}
-				FailedExec(uint16_t code, std::string msg) :
-					_code(code),
-					_msg(msg)
-				{;}
-				FailedExec(uint16_t code, std::string msg, std::string format) :
-					_code(code),
-					_msg(msg)
-				{
-					(void)_code;
-					std::size_t	form = msg.find("%s");
-					if (form != std::string::npos)
-						this->_msg.replace(form, 2, format);
-				}
-				~FailedExec(void) throw() {;}
-
-				virtual const char *what(void) const throw()
-				{
-					return (_msg.c_str());
-				}
-		};
 	};
 	/*
 	 * @brief  This class is the representation of the NICK command
@@ -359,17 +294,6 @@ namespace command
 			~Privmsg(void);
 
 			s_handler_info	run(void);
-
-		// class FailedExec : public std::runtime_error
-		// {
-		// 	private:
-		// 		std::string _message;
-		// 	public:
-		// 		FailedExec(void);
-		// 		FailedExec(std::string messasge);
-		// 		virtual ~FailedExec(void);
-		// 		virtual const char	*what(void) const throw();
-		// };
 	};
 	/*
 	 * @name  Ping
@@ -460,7 +384,6 @@ namespace command
 			std::map<std::string, Channel *>	&_channel_map;	// A reference to the map who contain every channel
 
 			bool	isChannelName(const std::string &name);
-			bool	isValidChannelName(const std::string &name);
 		public:
 			Mode(::User &user, const ::Message &message, s_handler_info &handler_info, std::map<std::string, Channel *> &channel_map);
 			~Mode(void);
@@ -500,13 +423,4 @@ namespace command
 			s_handler_info	run(void);
 	};
 
-	//TEMPLATE CTRL+C ; CTRL+V
-// 	class UNSET : public ACommand
-// 	{
-// 		public:
-// 			UNSET(::User &user, const ::Message &message);
-// 			~UNSET(void);
-//
-// 			s_handler_info	run(void);
-// 	};
 }

@@ -52,7 +52,6 @@ class User
 
 		// --- CONSTRUCTOR / DESTRUCTOR ---
 		User(void);
-		User(const std::string &nickname, const std::string &username, const std::string &real_name);
 		~User(void);
 
 		// --- SETTER ---
@@ -76,23 +75,13 @@ class User
 		// --- USER CHANNEL ---
 
 		bool	isOnChannel(Channel &channel) const throw();
-		bool	isOnChannel(std::string &channel) const throw();
-		bool	addChannel(Channel &channel) throw();
 		bool	addChannel(Channel *channel) throw();
-		bool	removeChannel(Channel &channel) throw();
 		bool	removeChannel(Channel *channel) throw();
-		Channel *getChannelByName(const std::string &channel_name) const throw();
 		const std::vector<Channel *>	&getChannelJoined(void) const throw();
 
 		// --- USER COMMAND ---
 		uint8_t	getFlags(void) const throw();
 		void	setFlag(uint8_t flag) throw();
-
-		// --- Wrapper ---
-		static User	*createNewUser(std::string &nickname,
-								   std::string &username,
-								   std::string &realname);
-		void		tellDisconnect(void);
 };
 
 typedef std::vector<User*>::iterator		user_it;

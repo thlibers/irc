@@ -1,6 +1,6 @@
 
 #include "includes/User.hpp"
-#include "includes/channel/Channel.hpp"
+#include "includes/Channel.hpp"
 #include <cstddef>
 #include <cstring>
 #include <new>
@@ -21,26 +21,6 @@ User::User(void) :
 	_nickname(""),
 	_username(""),
 	_real_name(""),
-	_quit_reason("Client quit"),
-	_fd(-1),
-	_alive(true),
-	_channel_joined(),
-	_registered_flags(User::UNREGISTER)
-{ ; }
-/*
- * @name: User
- * @brief: The constructor of the User class. This class is the representation
- *         of a data associated to a client such as his username, password, ...
- * @param: nickname, the nickname of the user. This data should be unique
- *         through the entire IRC server
- * @param: username, the username associated of the user
- * @param: real_name, the real name of the user
- * @param: password, the password associated of the user
- */
-User::User(const std::string &nickname, const std::string &username, const std::string &real_name) :
-	_nickname(nickname),
-	_username(username),
-	_real_name(real_name),
 	_quit_reason("Client quit"),
 	_fd(-1),
 	_alive(true),
@@ -77,12 +57,12 @@ void	User::setUsername(const std::string &username) throw()
 void	User::setRealName(const std::string &realname) throw()
 { this->_real_name = realname; }
 /*
-	* @name: setQuitReason
-	* @brief: Change the reason broadcasted to the channels of the user when
-	*         he leaves the server (QUIT <reason>). Left untouched the reason
-	*         keeps its default value "Client quit"
-	* @param: The quit reason given by the user
-	*/
+ * @name: setQuitReason
+ * @brief: Change the reason broadcasted to the channels of the user when
+ *         he leaves the server (QUIT <reason>). Left untouched the reason
+ *         keeps its default value "Client quit"
+ * @param: The quit reason given by the user
+ */
 void	User::setQuitReason(const std::string &reason) throw()
 { this->_quit_reason = reason; }
 /*
@@ -176,32 +156,12 @@ bool	User::isOnChannel(Channel &channel) const throw()
 	}
 	return (false);
 }
-bool	User::isOnChannel(std::string &channel_name) const throw()
-{
-	for (channel_const_it it = this->_channel_joined.begin() ; it != this->_channel_joined.end(); ++it)
-	{
-		if ((*it)->getName() == channel_name)
-		{
-			if ((*it)->isMember(this->_nickname))
-				return (true);
-		}
-	}
-	return (false);
-}
 /*
  * @name: addChannel
  * @brief: Add a channel to the channel vector
- * @param: A reference "channel_to_add" to the channel class we want add from our user channel list
+ * @param: A pointer "channel_to_add" to the channel class we want add from our user channel list
  * @return: true if the user has been added to the channel, false if the user is already on the channel
  */
-bool	User::addChannel(Channel &channel_to_add) throw()
-{
-	if (this->isOnChannel(channel_to_add))
-		return (false);
-
-	this->_channel_joined.push_back(&channel_to_add);
-	return (true);
-}
 bool	User::addChannel(Channel *channel_to_add) throw()
 {
 	if (this->isOnChannel(*channel_to_add))
@@ -212,22 +172,10 @@ bool	User::addChannel(Channel *channel_to_add) throw()
 }
 /*
  * @name: removeChannel
- * @brief: Remove a channel to the channel vector, will be usefull when a user will leave a channel
- * @param: A reference "channel" to the channel class we want remove for our user channel list
+ * @brief: Remove a channel from the channel vector, will be usefull when a user will leave a channel
+ * @param: A pointer "channel_to_remove" to the channel class we want remove from our user channel list
  * @return: true if the user has been removed from the channel, false if the user is not on the channel
  */
-bool	User::removeChannel(Channel &channel_to_remove) throw()
-{
-	for (channel_it it = _channel_joined.begin() ; it != this->_channel_joined.end(); ++it)
-	{
-		if (*it == &channel_to_remove)
-		{
-			this->_channel_joined.erase(it);
-			return (true);
-		}
-	}
-	return (false);
-}
 bool	User::removeChannel(Channel *channel_to_remove) throw()
 {
 	for (channel_it it = this->_channel_joined.begin() ; it != this->_channel_joined.end() ; ++it)
@@ -239,22 +187,6 @@ bool	User::removeChannel(Channel *channel_to_remove) throw()
 		}
 	}
 	return (false);
-}
-/*
- * @name: getChannelByName
- * @brief: Get the pointer to a channel from the user channel list by using the name
- *         of the channel
- * @param: An std::string "channel_name" with the name of the channel we want check that the user is on
- * @return: The pointer to the channel class we are searching, NULL if the user is not on the channel
- */
-Channel *User::getChannelByName(const std::string &channel_name) const throw()
-{
-	for (channel_const_it it = this->_channel_joined.begin() ; it != this->_channel_joined.end(); ++it)
-	{
-		if ((*it)->getName() == channel_name)
-			return (*it);
-	}
-	return (NULL);
 }
 /*
  * @name: getChannelJoined
@@ -282,29 +214,3 @@ uint8_t	User::getFlags(void) const throw()
  */
 void	User::setFlag(uint8_t flag) throw()
 { this->_registered_flags |= flag; }
-
-/*
- * @brief: This function is wrapper to easly create a new User
- * @param: nickname, the nickname of the user. This data should be unique throught the entier IRC server
- * @param: username, the username associated of the user
- * @param: real name, the real name of the user
- * @return: Return the new created user or NULL if the user cannot be created
- */
-User	*User::createNewUser(std::string &nickname,
-							std::string &username,
-							std::string &realname)
-{
-	User *new_user;
-
-	new_user = new(std::nothrow) User(nickname, username, realname);
-	return (new_user);
-}
-// void	User::tellDisconnect(void)
-// {
-// 	std::vector<Channel *>::const_iterator it = _channel_joined.begin();
-//
-// 	for ( ; it != _channel_joined.end() ; ++it)
-// 	{
-// 		std::vector<User *>::const_iterator
-// 	}
-// }

@@ -1,6 +1,5 @@
 #pragma once
 #include "includes/Dispatcher.hpp"
-// #include "includes/channel/Channel.hpp"
 #include <cstddef>
 #include <iostream>
 #include <string>
@@ -17,30 +16,6 @@
 
 class User;
 class Channel;
-
-// struct	s_global_channel
-// {
-// 	std::map<std::string, Channel *>	_channel;			// A vector who will store every channel currently available
-//
-// 	s_global_channel(void) : _channel() { ; };
-// 	~s_global_channel(void)
-// 	{
-// 		for (map_it	it = _channel.begin() ; it != _channel.end() ; ++it)
-// 		{
-// 			std::vector<User *>	member_list;
-//
-// 			if ((*it).second)
-// 				continue;
-// 			const std::vector<User *> member_list = (*it).second->getMemberList();
-// 			for (std::size_t i = 0 ; i < (*it).second->membersNb() ; i++)
-// 			{
-//
-// 			}
-// 		}
-// 	}
-//
-// 	typedef std::map<std::string, Channel *>::iterator map_it ;
-// }
 
 class Server
 {
