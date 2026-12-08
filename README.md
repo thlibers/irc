@@ -4,7 +4,6 @@ __This project has been created as part of the 42 curriculum by **aandreo**, **t
 	<h1>ft_irc</h1>
 	<p><b>A simple IRC server coded from scratch in C++98</b></p>
 	<p>
-		<img alt="language" src="https://img.shields.io/badge/language-C%2B%2B98-blue">
 		<img alt="platform" src="https://img.shields.io/badge/platform-Linux-lightgrey">
 		<img alt="status" src="https://img.shields.io/badge/status-work%20in%20progress-orange">
 		<a href="./docs"><img alt="documentation" src="https://img.shields.io/badge/documentations-4468a6"></a>
@@ -84,6 +83,10 @@ Once connected and authenticated with `PASS`, `NICK` and `USER`, the following c
 
 > [!NOTE]
 > By default the server is compiled with the **`-O2`** flag, which tells the compiler to optimize when it can. Setting the **`DEBUG`** make variable (e.g. `make re DEBUG=1`) compiles with **`-g3`** instead of **`-O2`**, defines the `DEBUG` macro and enables debug output at runtime.
+
+<div align="center">
+	<h2>References</h2>
+</div>
 
 <div align="center">
 	<h2>References</h2>
