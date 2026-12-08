@@ -95,6 +95,9 @@ Example line, with each part named:
 
 Two parsing rules the RFC insists on: several consecutive spaces count as **one** separator, and an empty line is silently ignored.
 
+> [!NOTE]
+> More information on how the received messages are parsed is in the file [PARSING.md](PARSING.md)
+
 <div align="center">
 	<h2>MESSAGE FORMAT THE PREFIX</h2>
 </div>
