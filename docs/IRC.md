@@ -166,17 +166,19 @@ Once the trio is accepted, the connection is registered and gains a `nick!user@h
 
 Right after registration the server sends a fixed sequence of replies — the welcome burst — of which `001` is the one every client waits for:
 
-```text
-C: PASS really_hard_password
-C: NICK alice
-C: USER alice 0 * :Alice
-S: :ircserv 001 alice :Welcome to the IRC Network alice
-S: :ircserv 002 alice :Your host is ircserv
-S: :ircserv 003 alice :This server was created ...
-S: :ircserv 004 alice ircserv <version> <usermodes> <chanmodes>
-```
+```mermaid
+sequenceDiagram
+participant A as alice
+participant I as ircserv
 
-(`C:` a line from the client, `S:` a line from the server.)
+A->>I: PASS Really_hard_password
+A->>I: NICK alice
+A->>I: USER alice 0 * :Alice
+I->>A: :ircserv 001 alice :Welcome to the IRC Network alice
+I->>A: :ircserv 002 alice :Your host is ircserv
+I->>A: :ircserv 003 alice :This server was created ...
+I->>A: :ircserv 004 alice ircserv <version> <usermodes> <chanmodes>
+```
 
 <div align="center">
 	<h2>CONNECTION LIFECYCLE KEEPING THE CONNECTION ALIVE</h2>
