@@ -3,59 +3,97 @@
 	<h1>SCRIPT</h1>
 </div>
 
-This documentation document how provided ft_irc script can be used
+This documentation explains how to use the scripts shipped with the project. It currently covers **Talkative**, the load test<sup>1</sup> tool that spawns simulated IRC clients against a running `ircserv`.
 
 <div align="center">
 	<h1>SUMMARY</h1>
 </div>
 
-- [Talkative](#talkative)
-	- [Usage](#usage)
+- [TALKATIVE](#talkative)
+	- [TALKATIVE USAGE](#talkative-usage)
+	- [TALKATIVE OPTIONS](#talkative-options)
 - [GLOSSARY](#glossary)
 
 <div align="center">
 	<h1>TALKATIVE</h1>
 </div>
 
-This script written in python3 create n bots that will talk on a choosen channel. The script create a TUI say if one of the bots is connected or how many message have been send/recieve.
+Talkative is written in pure Python (no third-party dependency) and creates **n bots<sup>2</sup>**, each one a thread that connects to the server, registers (`PASS` / `NICK` / `USER`), joins the chosen channel, then keeps chatting:
+
+- each bot sends a random channel message every **0.5 to 3 seconds**, picked from a small word pool;
+- a bot receiving a **private** `PRIVMSG` replies to its sender, with a self-check so two bots never enter an infinite reply loop;
+- on exit, each bot sends `QUIT` and closes its socket.
+
+While the bots run, a TUI<sup>3</sup> renders one line per bot — nickname, connection state, sent/received counters and the most recent event. Press **`q`** to stop every bot and leave. If the output is piped (not a real terminal), the TUI falls back to a plain streaming view so the tool still works headless.
+
+```mermaid
+flowchart LR
+    subgraph talkative["talkative"]
+        bots["bot threads (one per client)"]
+        tui["TUI (curses)"]
+    end
+    server[("ircserv")]
+    bots -- "connect, register, JOIN" --> server
+    bots -- "random PRIVMSG" --> server
+    server -- "every received line" --> bots
+    bots -- "event queue" --> tui
+    tui -- "press q: stop event" --> bots
+```
+<p align="center"><i>Figure 1: every bot is a thread talking to the server; the TUI watches them all through one shared event queue</i></p>
 
 <div align="center">
-	<h2>Usage</h2>
+	<h2>TALKATIVE USAGE</h2>
 </div>
 
-The script require `uv`, you can go the [official Astra website](https://docs.astral.sh/uv/#installation) or use this shell command `curl -LsSf https://astral.sh/uv/install.sh | sh`
-> [!NOTE]
-> After installing uv, you may be needed to add `$HOME/.bun/bin` to your $PATH environment variable <br>
-> `export PATH="$PATH:$HOME/.bun/bin"`
+The recommended way to run the script is **uv<sup>4</sup>**, a fast Python tool manager: it creates the virtual environment<sup>5</sup> automatically and, since the project requires Python **≥ 3.14** (see [`script/pyproject.toml`](../script/pyproject.toml)), downloads a matching interpreter if the system one is older.
 
-1. Go on the Talkative directory
+1. Install uv (only once):
+
+```sh
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+> [!NOTE]
+> The installer puts `uv` in `$HOME/.local/bin` and normally updates your `PATH` by itself. If `uv` is not found in a new shell, add it manually:
+> ```sh
+> export PATH="$PATH:$HOME/.local/bin"
+> ```
+
+2. Go to the Talkative directory:
+
 ```sh
 cd ./script/talkative
 ```
-2. Create a python virtual environment if not xist
-```
-uv venv
-```
-3. Launch the virtual environment
+
+3. Run the load test:
+
 ```sh
-# While using zsh/bash
-source .venv/bin/activate
-# While using fish
-source .venv/bin/activate.fish
-```
-4. Launch the script
-```sh
-uv run ./src/main.py -n {THE NUMBER OF BOT} --host {DOMAIN/IP ADDRESS OF THE IRC SERVER} --port {THE PORT NUMBER OF THE SERVER} -p {THE PASSWORD TO ACCESS TO THE SERVER}
+uv run ./main.py -n {NUMBER OF BOTS} --host {IRC SERVER ADDRESS} --port {PORT} -p {PASSWORD} -c {CHANNEL}
 # e.g
-uv run ./src/main.py -n 10 --host 127.0.0.1 --port 6667 -p password
+uv run ./main.py -n 10 --host 127.0.0.1 --port 6667 -p "really_hard_password" -c "#loadtest"
 ```
+
+> [!NOTE]
+> A plain `python3` (≥ 3.14) works too, the script declaring zero dependencies. To do it by hand: `uv venv`, then `source .venv/bin/activate` (bash/zsh) or `source .venv/bin/activate.fish` (fish), then run `python ./main.py ...`.
+
+<div align="center">
+	<h2>TALKATIVE OPTIONS</h2>
+</div>
+
+| Flag | Long form | Default | Role |
+| --- | --- | --- | --- |
+| `-n` | `--clients` | `5` | Number of bots to spawn |
+| `--host` | — | `127.0.0.1` | IRC server address |
+| `--port` | — | `6667` | IRC server port |
+| `-p` | `--password` | `pass` | Connection password sent with `PASS` |
+| `-c` | `--channel` | `#room` | Channel every bot joins |
 
 <div align="center">
 	<h1>GLOSSARY</h1>
 </div>
 
-Each entry is a single line in the format `Notion<sup>index</sup>: short definition`:
-
-<!-- An entry stays short: one or two lines maximum. If an explanation needs more, it probably deserves its own section in the body. -->
-- anchor<sup>1</sup>: The invisible target a link points to. On this page, the SUMMARY links jump to section anchors.
-- poll()<sup>2</sup>: A function that asks the system "tell me which client has something to say", so the server can sleep instead of checking every client in a loop.
+- load test<sup>1</sup>: Hammering a server with simulated traffic to check it holds up under load.
+- bot<sup>2</sup>: A fake IRC user: a small program that connects and chats like a real one would.
+- TUI<sup>3</sup>: Terminal User Interface — a full-screen text interface drawn in the terminal, here with curses.
+- uv<sup>4</sup>: A fast Python tool that creates environments and runs scripts, downloading the right interpreter when needed.
+- virtual environment<sup>5</sup>: A private copy of Python for one project, so it does not depend on the system-wide installation.
