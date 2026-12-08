@@ -1,0 +1,16 @@
+[project]
+name = "script"
+version = "1.0.0"
+description = "A ft_irc script that create n client who talk on a channel"
+authors = [
+    { name = "gun8hoot" }
+]
+requires-python = ">=3.14"
+dependencies = []
+
+# [project.scripts]
+# script = "talkative"
+#
+# [build-system]
+# requires = ["uv_build>=0.12.5,<0.13.0"]
+# build-backend = "uv_build"

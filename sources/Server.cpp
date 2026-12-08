@@ -1,10 +1,22 @@
 #include "includes/Server.hpp"
+#include "includes/Dispatcher.hpp"
+#include "includes/Logging.hpp"
+#include "includes/namespace/Replies.hpp"
+#include "includes/namespace/helper.hpp"
+#include "includes/User.hpp"
+#include "includes/channel/Channel.hpp"
+#include "includes/irc.hpp"
+#include <cstddef>
+#include <new>
+#include <stdexcept>
+#include <sys/socket.h>
 #include <unistd.h>
 #include <cerrno>
 #include <csignal>
+#include <ctime>
+#include <vector>
 
 static volatile sig_atomic_t g_signal = 0;
-
 /*
  * @brief: handler de SIGINT (Ctrl+C) et SIGQUIT (Ctrl+\). Leve g_signal pour
  *			que la boucle de Run() s arrete et que le serveur quitte proprement.
@@ -14,34 +26,116 @@ static void handleSignal(int sig)
 	(void)sig;
 	g_signal = 1;
 }
+/*
+ * @brief: construit la date et l heure actuelles sous la forme
+ *         "Fri Nov 27 14:32:01 2026"
+ * @note: std::ctime() laisse un '\n' en fin de string, strftime() n en met pas
+ */
+static std::string	currentTimestamp(void)
+{
+	char			buf[64];
+	std::time_t		now = std::time(NULL);
 
-Server::Server(const uint16_t port, const std::string &password): _port(port), _psswd(password), _listenfd(-1), _running(false) { }
-
+	if (std::strftime(buf, sizeof(buf), "%a %b %d %H:%M:%S %Y", std::localtime(&now)) == 0)
+		return ("");
+	return (std::string(buf));
+}
+/*
+ * @name  Server
+ * @brief Constructor
+ * @param port the port to listen
+ * @param password the password to provided to enter on the connect on the server
+ * @note  An memory allocation is done to create the dispatcher object
+ */
+Server::Server(const uint16_t port, const std::string &password): _port(port), _listenfd(-1), _running(false), _create_at(currentTimestamp()), _psswd(password)
+{
+	// Create the dispatcher object, the "std::nothrow" avoid new to throw a std::bad_alloc exception.
+	// Ive do this to get a nice message output instead of a regular "Allocation failed: std::bad_alloc"
+	this->_dispatcher = new(std::nothrow) Dispatcher(*this);
+	if (!this->_dispatcher)
+		throw (std::runtime_error("Failed to allocated memory for the command dispatcher"));
+}
 // le but ici est de liberer chaque client -> fermer son fd, et delete sa "fiche" client
 // pour se balader dans la map client on a besoin d un iterateur, end pointe sur l element apres le dernier (comme '\0' sur une string)
 // first = le fd du client
 // second = l objet client (nom, mdp, etc)
 // si jamais le socket serveur ecoute, faut le close aussi (_listenfd)
+
+/*
+ * @name  ~Server
+ * @brief Destructor
+ */
 Server::~Server()
 {
-	for (std::map<int, Client*>::iterator it = _clients.begin();
+	if (this->_dispatcher)
+		delete (this->_dispatcher);
+	for (std::map<int, User*>::iterator it = _clients.begin();
 		it != _clients.end();
 		++it)
 	{
 		close(it->first);
-		// TODO: decommenter quand la classe Client existe (delete sur type incomplet = erreur avec -Werror)
-		// delete it->second;
+		// Same cleanup as Disconnect: no channel must survive with a
+		// pointer on a deleted member
+		this->_cleanupUserChannels(it->second);
+		delete it->second;
 	}
 	_clients.clear();
+	// Safety net: a channel still in the map at this point (a guests-only
+	// channel for example) is deleted, the map dies with the server
+	for (std::map<std::string, Channel *>::iterator it = _channel.begin();
+		it != _channel.end();
+		++it)
+	{
+		delete (it->second);
+	}
+	_channel.clear();
 	if(_listenfd != -1)
 		close(_listenfd);
 }
-
+/*
+ * @name   getClients
+ * @brief  Get the map with every client
+ * @return The std::map with every "User *" associated with the fd on it
+ */
+std::map<int, User *>	&Server::getClients(void)
+{
+	return (this->_clients);
+}
+/*
+ * @name   getChannels
+ * @brief  Get the vector with every channel on it
+ * @return The std::vector with every "Channel *"
+ */
+std::map<std::string, Channel *>	&Server::getChannels(void)
+{
+	return (this->_channel);
+}
+/*
+ * @name   getPassword
+ * @brief  Get the string who contain the non hashed passwrrod
+ * @return The std::string with the password written on it
+ */
+std::string				&Server::getPassword(void)
+{
+	return (this->_psswd);
+}
+/*
+ * @name   getCreateAt
+ * @brief  Get the date where the server have been created
+ * @retrun the string with the time and date of when the server hhave been created
+ */
+const std::string		&Server::getCreateAt(void) const
+{
+	return (this->_create_at);
+}
+/*
+ * @name   Stop
+ * @brief  Stop the Server::run() function
+ */
 void Server::Stop()
 {
 	_running = false;
 }
-
 /*
 * @brief:	boucle principale du serveur. Attend des evenements sur l ensemble
 *			des fd surveilles (socket d ecoute + clients) et les traite, jusqu a
@@ -64,6 +158,7 @@ void Server::Run()
 
 	SetupSocket();
 	_running = true;
+	Logging::info() << "The server has been launched on 0.0.0.0:" << _port << " at " << _create_at;
 	while (_running && !g_signal)
 	{
 		// poll() ne lit ni n ecrit rien : ca endort le processus jusqu a ce qu au
@@ -98,13 +193,28 @@ void Server::Run()
 				// ca evite d appeler Send() sur un client mort et de deconnecter deux fois
 				bool alive = true;
 
+
+				// Le sens de Send() et Receive() ont ete swap car il provoquer un bug
+				// lorsque l'on fessait ctrl+d dans nc qui ne vidait pas le buffer d'envoie.
+				// Ducoup lorsque le client se fessait deco la prochaine personne qui prennais le fd
+				// de l'ancien client avait tous l'output de l'ancienne personne. Si on aurait juste
+				// a handle des clients comme irssi, hexcchat ou autre ça aurait ete ok mais
+				// le sujet nous dit d'utiliser nc comme des golbar (si j'ai mal expliquer, regardais
+				// dans le dossier qui s'appelle out, j'ai mis l'explication de glm quand il a trouver
+				// le bug)
+				if (_pollfds[i].revents & POLLOUT)
+					alive = Send(i);
 				// POLLIN = donnees a lire. POLLHUP / POLLERR = connexion coupee ou en erreur :
 				// on appelle quand meme Receive(), recv() renverra 0 ou -1 et donc false
-				if (_pollfds[i].revents & (POLLIN | POLLHUP | POLLERR))
+				if (alive && (_pollfds[i].revents & (POLLIN | POLLHUP | POLLERR)))
 					alive = Receive(_pollfds[i].fd);
-				// POLLOUT = le client peut recevoir, on vide son buffer d envoi
-				if (alive && (_pollfds[i].revents & POLLOUT))
-					alive = Send(i);
+				// A command may have marked the user as dead (QUIT): the
+				// _alive flag is the signal to drop the connection here,
+				// once the command processing is over
+				std::map<int, User *>::iterator	it_usr = _clients.find(_pollfds[i].fd);
+
+				if (alive && it_usr != _clients.end() && !it_usr->second->isAlive())
+					alive = false;
 				if (!alive)
 				{
 					Disconnect(i);
@@ -115,7 +225,21 @@ void Server::Run()
 			}
 		}
 	}
-	std::cout << "Server stopped" << std::endl;
+	for (std::map<int, User *>::const_iterator it = _clients.begin() ; it != _clients.end() ; ++it)
+	{
+		QueueMessage((*it).first, "ERROR :Server shutting down\r\n");
+		// Send() prend un INDEX de _pollfds, pas un fd : on retrouve la case
+		// du client avant d envoyer, sinon operator[] abort hors limites
+		for (size_t i = 0; i < _pollfds.size(); i++)
+		{
+			if (_pollfds[i].fd == (*it).first)
+			{
+				Send(i);
+				break ;
+			}
+		}
+	}
+	Logging::info() << "Server have been stopped";
 }
 
 /*
@@ -198,8 +322,24 @@ void Server::Accept()
 	pfd.events = POLLIN;
 	pfd.revents = 0;
 	_pollfds.push_back(pfd);
-	_clients[fd] = NULL;
-	std::cout << "New Client FD : " << fd << std::endl;
+
+	// Create the "User" object associated with the fd
+	_clients[fd] = new(std::nothrow) User();
+	if (!this->_clients[fd])
+	{
+		Logging::error() << "Failed to create the client for fd " << fd;
+
+		// pas de send() ici : le sujet interdit tout send()/recv() hors de poll().
+		// On abandonne simplement la connexion, le client verra le socket se fermer
+		close(fd);
+		_pollfds.pop_back();
+		_clients.erase(fd);
+	}
+	else
+	{
+		this->_clients[fd]->setFd(fd);
+		Logging::ok() << "New Client FD : " << fd;
+	}
 }
 
 /*
@@ -213,8 +353,8 @@ void Server::Accept()
  */
 bool Server::Receive(int fd)
 {
-	char buf[512];
-	ssize_t n = recv(fd, buf, sizeof(buf), 0);
+	char		buf[512];
+	ssize_t		n = recv(fd, buf, sizeof(buf), 0);
 	if(n <= 0)
 		return false;
 	_recvbuf[fd].append(buf, n);
@@ -223,18 +363,101 @@ bool Server::Receive(int fd)
 	{
 		// la ligne = tout ce qui precede le \n
 		std::string line = _recvbuf[fd].substr(0, pos);
+
+		// Parse and execute the command
+		_dispatcher->executeCommand(fd, line);
+
 		// on retire du buffer la ligne et son \n (d'ou le + 1)
 		_recvbuf[fd].erase(0, pos + 1);
-		// IRC termine les lignes par \r\n : on enleve le \r s il est la.
-		// le test !empty() evite de lire line[-1] sur une ligne vide
-		if (!line.empty() && line[line.size() - 1] == '\r')
-			line.erase(line.size() - 1);
-		QueueMessage(fd, line + "\r\n");
 
 		// le buffer a change : on recherche la ligne suivante
 		pos = _recvbuf[fd].find("\n");
 	}
 	return true;
+}
+/*
+ * @name   _cleanupUserChannels
+ * @brief  Unlink a user from every channel he has joined before his deletion
+ * @param  user, the User about to be deleted, still alive
+ * @note:
+ *     - bidirectional: each channel forgets him (member, operator, guest)
+ *       and he forgets each channel, nobody keeps a dangling pointer
+ *     - rmMember() already removes the operator status, only the invite
+ *       is left to clean with rmGuest()
+ *     - a channel left empty has no reason to be: the _channel map owns
+ *       it, so it is deleted and erased from the map
+ *     - the joined list is copied first: removeChannel() modifies it
+ *       while we walk through it
+ *     - must be called BEFORE every "delete user" (Disconnect, ~Server)
+ */
+void Server::_cleanupUserChannels(User *user)
+{
+	if (!user)
+		return ;
+
+	const std::vector<Channel *>	joined = user->getChannelJoined();
+
+	for (size_t i = 0; i < joined.size(); i++)
+	{
+		Channel	*channel = joined[i];
+
+		if (!channel)
+			continue ;
+
+		// The channel forgets the user (member + operator, then the invite)...
+		channel->rmMember(user);
+		channel->rmGuest(user);
+		// ...and the user forgets the channel
+		user->removeChannel(channel);
+
+		// An empty channel is destroyed: nobody must keep a pointer on
+		// a deleted channel. The map key is the LOWERCASED name (see
+		// Join), erasing by the raw name would miss the real entry when
+		// the channel mixes cases ("#Alpha" vs key "#alpha") and would
+		// leave a dangling pointer for the next JOIN
+		if (channel->isChannelEmpty())
+		{
+			this->_channel.erase(helper::strToLower(channel->getName()));
+			delete (channel);
+		}
+	}
+}
+
+/*
+ * @name   _broadcastQuit
+ * @brief  Tell every member of every channel of a departing user that he
+ *         left the server, with the RFC line ":<prefix> QUIT :<reason>"
+ * @param  user, the User about to be deleted, still linked to his channels
+ * @note:
+ *     - called by Disconnect() BEFORE _cleanupUserChannels(): once the
+ *       user is unlinked the channels would not remember him anymore
+ *     - covers both cases at once: a QUIT command (the reason was stored
+ *       by the handler) and a dropped connection (the reason keeps its
+ *       default "Client quit")
+ *     - the departing user does not receive his own QUIT: his socket is
+ *       closed right after, the line would never reach him
+ *     - an unregistered user cannot be in a channel: the broadcast is
+ *       skipped, his prefix would be empty anyway
+ */
+void Server::_broadcastQuit(User *user)
+{
+	if (!user || user->getNickname().empty())
+		return ;
+
+	const std::string	line = ":" + helper::prefix(*user) + " QUIT :"
+								+ user->getQuitReason() + "\r\n";
+	const std::vector<Channel *>	joined = user->getChannelJoined();
+
+	for (size_t i = 0; i < joined.size(); i++)
+	{
+		const std::vector<User *>	&members = joined[i]->getMember();
+
+		for (size_t j = 0; j < members.size(); j++)
+		{
+			if (members[j] && members[j] != user)
+				this->QueueMessage(members[j]->getFd(), line);
+		}
+	}
 }
 
 /*
@@ -247,11 +470,31 @@ void Server::Disconnect(size_t i)
 {
 	int fd = _pollfds[i].fd;
 	close(fd);
-	_clients.erase(fd);
+	// find() et pas _clients[fd] : operator[] recreerait une entree si elle n existe pas.
+	// On delete l objet AVANT d effacer l entree, sinon on perd le pointeur (fuite)
+	std::map<int, User*>::iterator it = _clients.find(fd);
+	if (it != _clients.end())
+	{
+		// Mark the user as dead before anything else: everything who hold
+		// a pointer on him can check isAlive() between the mark and the
+		// cleanup instead of using a stale User
+		it->second->setAlive(false);
+
+		// Tell the members of his channels that he left the server,
+		// before the unlink: the cleanup below empties his channel list
+		this->_broadcastQuit(it->second);
+
+		// The user is unlinked from every channel before the delete: the
+		// channels would keep a dangling pointer on him otherwise
+		this->_cleanupUserChannels(it->second);
+
+		delete it->second;
+		_clients.erase(it);
+	}
 	_pollfds.erase(_pollfds.begin() + i);
 	_recvbuf.erase(fd);
 	_sendbuf.erase(fd);
-	std::cout << "Client : " << fd << " disconnected" << std::endl;
+	Logging::ok() << "Client : " << fd << " disconnected";
 }
 
 /*
@@ -262,6 +505,7 @@ void Server::Disconnect(size_t i)
  */
 void Server::QueueMessage(int fd, const std::string &msg)
 {
+	/* Placeholder that return the message sent by the user */
 	_sendbuf[fd] += msg;
 	for(size_t i = 0; i < _pollfds.size(); i++)
 	{
@@ -271,7 +515,6 @@ void Server::QueueMessage(int fd, const std::string &msg)
 		}
 	}
 }
-
 /*
  * @brief: envoie au client ce que son buffer d envoi contient. Si tout n est
  *         pas parti, le reste attend le prochain POLLOUT.
@@ -283,10 +526,15 @@ void Server::QueueMessage(int fd, const std::string &msg)
  */
 bool Server::Send(size_t i)
 {
+	ssize_t n = 0;
 	int fd = _pollfds[i].fd;
-	ssize_t n = send(fd, _sendbuf[fd].c_str(), _sendbuf[fd].size(), MSG_NOSIGNAL);
-	if(n <= 0)
-		return false;
+
+	if (_sendbuf[fd].size() != 0)
+	{
+		n = send(fd, _sendbuf[fd].c_str(), _sendbuf[fd].size(), MSG_NOSIGNAL);
+		if(n <= 0)
+			return false;
+	}
 	_sendbuf[fd].erase(0, n);
 	if(_sendbuf[fd].empty())
 		_pollfds[i].events &= ~POLLOUT;
