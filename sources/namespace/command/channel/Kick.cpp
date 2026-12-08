@@ -42,7 +42,7 @@ s_handler_info	command::Kick::run(void)
 
 	// Look up with find() and not operator[] so an unknown channel does
 	// not leave a NULL entry in the map
-	std::map<std::string, Channel *>::iterator	channel_it = _channel_map.find(channel_name);
+	std::map<std::string, Channel *>::iterator	channel_it = _channel_map.find(helper::strToLower(channel_name));
 	if (channel_it == _channel_map.end())
 	{
 		_addToBroadcast(_user, err::noSuchChannel(nick, channel_name));

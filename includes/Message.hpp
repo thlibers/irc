@@ -24,7 +24,6 @@ class Message
 		std::string 				_text_message;
 		// The message string without any treatement
 		const std::string			_raw_message;
-		void _parseCommaSeparatedParams(const std::string& token);
 
 	public:
 		Message(const char *raw_str);

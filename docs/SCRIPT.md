@@ -25,13 +25,14 @@ This script written in python3 create n bots that will talk on a choosen channel
 
 The script require `uv`, you can go the [official Astra website](https://docs.astral.sh/uv/#installation) or use this shell command `curl -LsSf https://astral.sh/uv/install.sh | sh`
 > [!NOTE]
-> After installing uv, you will probably needed to add it to your $PATH environment variable
+> After installing uv, you may be needed to add `$HOME/.bun/bin` to your $PATH environment variable <br>
+> `export PATH="$PATH:$HOME/.bun/bin"`
 
 1. Go on the Talkative directory
 ```sh
 cd ./script/talkative
 ```
-2. Create a python virtual environment
+2. Create a python virtual environment if not xist
 ```
 uv venv
 ```

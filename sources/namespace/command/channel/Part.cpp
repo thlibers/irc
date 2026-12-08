@@ -22,7 +22,7 @@ void command::Part::_leaveAChannel(const std::string &channel_name, const std::s
 {
 	// find() et pas operator[] : operator[] insererait une entree NULL
 	// dans la map pour un channel inexistant
-	std::map<std::string, Channel *>::const_iterator	channel_it = _channel_map.find(channel_name);
+	std::map<std::string, Channel *>::const_iterator	channel_it = _channel_map.find(helper::strToLower(channel_name));
 	Channel *channel = (channel_it == _channel_map.end()) ? NULL : channel_it->second;
 
 	// If the channel doesnt exist
@@ -43,8 +43,9 @@ void command::Part::_leaveAChannel(const std::string &channel_name, const std::s
 		_addToBroadcast(_user, err::notOnChannel(_user.getNickname(), channel_name));
 		return;
 	}
-	// Crafted the line
-	std::string line = ":" + helper::prefix(_user) + " PART " + channel_name;
+	// Crafted the line: the channel name is the canonical one, the same
+	// echoed by JOIN / KICK, not the case the user happened to type
+	std::string line = ":" + helper::prefix(_user) + " PART " + channel->getName();
 
 	// If the user doesnt have specify the reason of why is he leaving
 	if (!reason_of_leaving.empty())
@@ -66,8 +67,8 @@ void command::Part::_leaveAChannel(const std::string &channel_name, const std::s
 		#ifdef DEBUG
 		Logging::info() << "The channel " << channel_name << " have been deleted";
 		#endif
-		delete _channel_map[channel_name];
-		_channel_map.erase(channel_name);
+		delete _channel_map[helper::strToLower(channel_name)];
+		_channel_map.erase(helper::strToLower(channel_name));
 	}
 }
 /*
@@ -77,7 +78,10 @@ void command::Part::_leaveAChannel(const std::string &channel_name, const std::s
 s_handler_info	command::Part::run(void)
 {
 	const std::vector<std::string>	&params = _message.getParameter();
-	const std::string				&reason_of_leaving = _message.getRawMessage();
+	// The reason is the trailing text after ':' ("PART #chan :brb"),
+	// NOT the raw line: getRawMessage() would prepend the whole
+	// "PART #chan :" to the reason in the broadcast
+	const std::string				&reason_of_leaving = _message.getTextMessage();
 
 	// Check if the user have put a parameter
 	if (params.empty() || params[0].empty())

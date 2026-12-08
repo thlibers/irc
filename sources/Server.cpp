@@ -2,6 +2,7 @@
 #include "includes/Dispatcher.hpp"
 #include "includes/Logging.hpp"
 #include "includes/namespace/Replies.hpp"
+#include "includes/namespace/helper.hpp"
 #include "includes/User.hpp"
 #include "includes/channel/Channel.hpp"
 #include "includes/irc.hpp"
@@ -410,11 +411,51 @@ void Server::_cleanupUserChannels(User *user)
 		user->removeChannel(channel);
 
 		// An empty channel is destroyed: nobody must keep a pointer on
-		// a deleted channel
+		// a deleted channel. The map key is the LOWERCASED name (see
+		// Join), erasing by the raw name would miss the real entry when
+		// the channel mixes cases ("#Alpha" vs key "#alpha") and would
+		// leave a dangling pointer for the next JOIN
 		if (channel->isChannelEmpty())
 		{
-			this->_channel.erase(channel->getName());
+			this->_channel.erase(helper::strToLower(channel->getName()));
 			delete (channel);
+		}
+	}
+}
+
+/*
+ * @name   _broadcastQuit
+ * @brief  Tell every member of every channel of a departing user that he
+ *         left the server, with the RFC line ":<prefix> QUIT :<reason>"
+ * @param  user, the User about to be deleted, still linked to his channels
+ * @note:
+ *     - called by Disconnect() BEFORE _cleanupUserChannels(): once the
+ *       user is unlinked the channels would not remember him anymore
+ *     - covers both cases at once: a QUIT command (the reason was stored
+ *       by the handler) and a dropped connection (the reason keeps its
+ *       default "Client quit")
+ *     - the departing user does not receive his own QUIT: his socket is
+ *       closed right after, the line would never reach him
+ *     - an unregistered user cannot be in a channel: the broadcast is
+ *       skipped, his prefix would be empty anyway
+ */
+void Server::_broadcastQuit(User *user)
+{
+	if (!user || user->getNickname().empty())
+		return ;
+
+	const std::string	line = ":" + helper::prefix(*user) + " QUIT :"
+								+ user->getQuitReason() + "\r\n";
+	const std::vector<Channel *>	joined = user->getChannelJoined();
+
+	for (size_t i = 0; i < joined.size(); i++)
+	{
+		const std::vector<User *>	&members = joined[i]->getMember();
+
+		for (size_t j = 0; j < members.size(); j++)
+		{
+			if (members[j] && members[j] != user)
+				this->QueueMessage(members[j]->getFd(), line);
 		}
 	}
 }
@@ -438,6 +479,10 @@ void Server::Disconnect(size_t i)
 		// a pointer on him can check isAlive() between the mark and the
 		// cleanup instead of using a stale User
 		it->second->setAlive(false);
+
+		// Tell the members of his channels that he left the server,
+		// before the unlink: the cleanup below empties his channel list
+		this->_broadcastQuit(it->second);
 
 		// The user is unlinked from every channel before the delete: the
 		// channels would keep a dangling pointer on him otherwise

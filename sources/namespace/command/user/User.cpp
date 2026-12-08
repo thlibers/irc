@@ -71,11 +71,22 @@ s_handler_info	command::User::run(void)
 	Logging::info() << "Client " << _user.getFd() << " have set is realname to " << realname;
 	#endif
 
+	// Snapshot the registration state BEFORE the flag change: seeded by
+	// the dispatcher it holds the pre-command flags, it is how the handler
+	// knows that THIS command just completed the registration
+	const bool	was_registered =
+		(this->_handler_info.user.snapshot_registration == ::User::REGISTER);
+
 	// Set the USER flag to 1
 	this->_user.setFlag(::User::USR_SUPPLIED);
 
+	// Refresh the shared context BEFORE building the burst: replies::build
+	// reads _handler_info.user, and the welcome lines must show the nick
+	// and the username just set
+	this->_makeReturnInfo(0);
+
 	// If the user is not register
-	if (_handler_info.user.snapshot_registration != ::User::REGISTER && _user.getFlags() == ::User::REGISTER)
+	if (!was_registered && _user.getFlags() == ::User::REGISTER)
 	{
 		#ifdef DEBUG
 		Logging::info() << "Client " << this->_user.getFd() << " bits states " << std::bitset<3>(this->_user.getFlags()).to_string();
@@ -89,5 +100,5 @@ s_handler_info	command::User::run(void)
 		_addToBroadcast(_user, replies::build(RPL_ISUPPORT, _handler_info));
 		_addToBroadcast(_user, replies::build(ERR_NOMOTD, _handler_info));
 	}
-	return (this->_makeReturnInfo(0));
+	return (this->_handler_info);
 }

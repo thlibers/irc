@@ -25,6 +25,9 @@ class User
 		std::string				_username;
 		// The real name of the user
 		std::string				_real_name;
+		// The reason the user left: filled by the QUIT handler, keeps the
+		// default "Client quit" when the connection just drops
+		std::string				_quit_reason;
 		// The fd of the client socket linked to this user, -1 until set
 		int						_fd;
 		// True while the client is connected, set to false by the server
@@ -57,6 +60,7 @@ class User
 		void	setNickname(const std::string &nickname) throw();
 		void	setUsername(const std::string &username) throw();
 		void	setRealName(const std::string &realname) throw();
+		void	setQuitReason(const std::string &reason) throw();
 		void	setFd(int fd) throw();
 		void	setAlive(bool alive) throw();
 
@@ -65,6 +69,7 @@ class User
 		const std::string	&getNickname(void) const throw();
 		const std::string	&getUsername(void) const throw();
 		const std::string	&getRealName(void) const throw();
+		const std::string	&getQuitReason(void) const throw();
 		int					getFd(void) const throw();
 		bool				isAlive(void) const throw();
 

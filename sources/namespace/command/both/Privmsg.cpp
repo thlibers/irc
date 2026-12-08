@@ -62,10 +62,10 @@ static std::string	privmsgLine(::User &sender, const std::string &target, const 
 /*
  * @name  run
  * @brief Relay a text message to one or more targets, users or channels
- * @note  Every target is independant (RFC 1459 section 4.4.1): the Message
- *        class has already split the comma separated list, an error on one
- *        target is answered to the sender and the next targets are still
- *        processed
+ * @note  Every target is independant (RFC 1459 section 4.4.1): the comma
+ *        separated list of the first parameter is split here, an error on
+ *        one target is answered to the sender and the next targets are
+ *        still processed
  */
 s_handler_info	command::Privmsg::run(void)
 {
@@ -77,9 +77,17 @@ s_handler_info	command::Privmsg::run(void)
 	if (text.empty())
 		return (this->_makeReturnInfo(ERR_NOTEXTTOSEND));
 
-	for (size_t i = 0; i < params.size(); ++i)
+	// The targets are the comma separated list of the first parameter
+	// ("PRIVMSG #a,#b :hi"): the Message class keeps it whole, the split
+	// is the job of every command
+	const std::vector<std::string>	targets = helper::split(params[0], ',');
+
+	for (size_t i = 0; i < targets.size(); ++i)
 	{
-		const std::string	&target = params[i];
+		const std::string	&target = targets[i];
+
+		if (target.empty())
+			continue ;
 
 		if (helper::isChannelName(target))
 		{
@@ -93,7 +101,7 @@ s_handler_info	command::Privmsg::run(void)
 		// The channel must exist on the server
 		// find() et pas operator[] : operator[] insererait une entree NULL
 		// dans la map pour un channel inexistant
-		std::map<std::string, Channel *>::const_iterator	channel_it = _channel_map.find(target);
+		std::map<std::string, Channel *>::const_iterator	channel_it = _channel_map.find(helper::strToLower(target));
 		if (channel_it == _channel_map.end() || channel_it->second == NULL)
 		{
 			_addToBroadcast(_user, err::noSuchChannel(_user.getNickname(), target));

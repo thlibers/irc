@@ -21,7 +21,13 @@ s_handler_info	command::ACommand::_makeReturnInfo(uint16_t code, const std::stri
 	// the errors happen before any change, the success is reported after
 	// them. The broadcasts are left untouched: they are filled by the
 	// commands and cleared once per executeCommand()
+	// The server creation date is set once by the dispatcher and must
+	// survive the refresh: s_user(_user, _message) does not know it, and
+	// 003 needs it
+	const std::string	date = this->_handler_info.user.date;
+
 	this->_handler_info.user = s_user(this->_user, this->_message);
+	this->_handler_info.user.date = date;
 
 	// Only the code and the target are left
 	this->_handler_info.exit_code = code;

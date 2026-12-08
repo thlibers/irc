@@ -36,22 +36,6 @@ Message::Message(const std::string &raw_str) : _command(""), _parameter(), _text
  */
 Message::~Message(void) {;}
 /*
- * @name  _parseCommaSeparatedParams
- * @param token the
- * @brief
- */
-void Message::_parseCommaSeparatedParams(const std::string& token)
-{
-	std::stringstream	ss(token);
-	std::string			param;
-
-	while (std::getline(ss, param, ','))
-	{
-		if (!param.empty())
-			this->_parameter.push_back(param);
-	}
-}
-/*
  * @name  parse
  * @brief Function that parse the line to get every usefull information like the command
  *        sent, every parameter or the text message
@@ -82,7 +66,12 @@ void Message::parse(void)
 		}
 		else
 		{
-			this->_parseCommaSeparatedParams(token);
+			// Each space separated token is ONE parameter: the comma
+			// separated lists ("JOIN #a,#b") are split by the commands
+			// themselves with helper::split(), a global split here would
+			// mix up the list and the keys of a JOIN and would break
+			// every positional parameter (NICK, USER, ...)
+			this->_parameter.push_back(token);
 		}
 	}
 	this->_text_message = helper::strtrim(this->_text_message);

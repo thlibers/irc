@@ -64,7 +64,7 @@ s_handler_info	command::Names::run(void)
 			// find() et pas operator[] : operator[] creerait une entree NULL
 			// dans la map pour un channel inexistant, qu un NAMES sans
 			// parametre dereferencerait ensuite (segfault)
-			std::map<std::string, Channel *>::const_iterator	channel_it = _channel_map.find(*it);
+			std::map<std::string, Channel *>::const_iterator	channel_it = _channel_map.find(helper::strToLower(*it));
 
 			// If the channel doesnt exist
 			if (channel_it == _channel_map.end())

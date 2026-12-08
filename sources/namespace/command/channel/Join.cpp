@@ -35,7 +35,18 @@ void command::Join::_joinAChannel(const std::string &channel_name, const std::st
 		return ;
 	}
 
-	channel = _channel_map[channel_name];
+	channel = NULL;
+	// find() et pas operator[] : operator[] insererait une entree NULL
+	// dans la map pour un canal inexistant, et avec un nom melangeant les
+	// casse (ex "#Alpha") la vraie entree lowercased resterait a cote :
+	// le nettoyage effacerait alors la mauvaise cle et laisserait un
+	// pointeur dangling -> use-after-free au prochain JOIN
+	{
+		std::map<std::string, Channel *>::iterator	channel_it = _channel_map.find(helper::strToLower(channel_name));
+
+		if (channel_it != _channel_map.end())
+			channel = channel_it->second;
+	}
 	// If the channel doesnt exist at all
 	if (!channel)
 	{
@@ -44,7 +55,8 @@ void command::Join::_joinAChannel(const std::string &channel_name, const std::st
 		// If the allocation fail fallback
 		if (!channel)
 			return;
-		// Add the channel to the map
+		// Add the channel to the map: the key is the lowercased name, the
+		// only entry, so that the erase() of the cleanup always matches
 		_channel_map[helper::strToLower(channel_name)] = channel;
 	}
 	// If it exist

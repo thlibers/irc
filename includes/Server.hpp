@@ -66,6 +66,11 @@ class Server
 		// is destroyed (the server owns the channel map)
 		void _cleanupUserChannels(User *user);
 
+		// --- BROADCAST ---
+		// Tell every member of every channel of a departing user that he
+		// left the server, before the cleanup unlinks him from them
+		void _broadcastQuit(User *user);
+
 	public:
 		Server(const uint16_t port, const std::string &password);
 		~Server();

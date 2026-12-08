@@ -21,6 +21,7 @@ User::User(void) :
 	_nickname(""),
 	_username(""),
 	_real_name(""),
+	_quit_reason("Client quit"),
 	_fd(-1),
 	_alive(true),
 	_channel_joined(),
@@ -40,6 +41,7 @@ User::User(const std::string &nickname, const std::string &username, const std::
 	_nickname(nickname),
 	_username(username),
 	_real_name(real_name),
+	_quit_reason("Client quit"),
 	_fd(-1),
 	_alive(true),
 	_channel_joined(),
@@ -74,6 +76,15 @@ void	User::setUsername(const std::string &username) throw()
  */
 void	User::setRealName(const std::string &realname) throw()
 { this->_real_name = realname; }
+/*
+	* @name: setQuitReason
+	* @brief: Change the reason broadcasted to the channels of the user when
+	*         he leaves the server (QUIT <reason>). Left untouched the reason
+	*         keeps its default value "Client quit"
+	* @param: The quit reason given by the user
+	*/
+void	User::setQuitReason(const std::string &reason) throw()
+{ this->_quit_reason = reason; }
 /*
  * @name: setFd
  * @brief: Set the fd of the client socket linked to this user
@@ -117,6 +128,13 @@ const std::string	&User::getUsername(void) const throw()
  */
 const std::string	&User::getRealName(void) const throw()
 { return (this->_real_name); }
+/*
+	* @name: getQuitReason
+	* @brief: Return the reason broadcasted when the user leaves the server
+	* @return: The quit reason, "Client quit" if QUIT was never called
+	*/
+const std::string	&User::getQuitReason(void) const throw()
+{ return (this->_quit_reason); }
 /*
  * @name: getFd
  * @brief: Return the fd of the client socket linked to this user

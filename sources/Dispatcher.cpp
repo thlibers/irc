@@ -280,15 +280,28 @@ void Dispatcher::executeCommand(int user_fd, const std::string &raw_message)
 	if (!user->second)
 		return;
 
+	// Parse the recieve line using the Message class
+	Message msg(raw_message);
+
+	// An empty line (or only spaces) is not a command: RFC 1459 says
+	// to stay silent on it, answering a 421 with an empty command name
+	// would confuse every client
+	if (msg.getCommand().empty())
+		return;
+
 	#ifdef DEBUG
 	Logging::info() << "Client " << (*user).second->getFd() << " want to execute " << raw_message;
 	#endif
 
-	// Parse the recieve line using the Message class
-	Message msg(raw_message);
-
 	// Append User information and message information on the context struct
 	s_handler_info	info(*(*user).second, msg, this->_server.getCreateAt());
+
+	// Seed the shared context with the identity of the sender BEFORE the
+	// command runs: the handlers build their replies from this context and
+	// the numerics need the nick / username / server date of the sender.
+	// Without it every reply would go out with an empty <client> field and
+	// clients like irssi would reject the welcome burst
+	this->_handler_info.user = info.user;
 
 	// Take the correct handler, if we not found it we query a message
 	// to the user and we return
