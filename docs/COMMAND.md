@@ -195,9 +195,7 @@ A multi-target command shows the other answering style — `Part` splits its com
 	<h2>EXECUTION ERRORS</h2>
 </div>
 
-`ACommand` declares a nested `FailedExec` exception — a code, a message, an optional `%s` formatting — but **no command throws it today**: it is a declared design hook, nothing more. Looking for exceptions in the command flow would be a dead end.
-
-The real error path is entirely **data-driven**: a failing guard returns `_makeReturnInfo(code, target)` — most of the time `code` alone, with `target` for the numerics that echo the faulty nick or channel (`432`, `433`, `401`, ...). The code travels back through the context, the dispatcher hands it to `replies::build()`, and the numeric is queued. No stack unwinding, no `try`/`catch` anywhere in the command pipeline.
+The error path is entirely **data-driven**: a failing guard returns `_makeReturnInfo(code, target)` — most of the time `code` alone, with `target` for the numerics that echo the faulty nick or channel (`432`, `433`, `401`, ...). The code travels back through the context, the dispatcher hands it to `replies::build()`, and the numeric is queued. No exceptions, no `try`/`catch` anywhere in the command pipeline.
 
 Since guards return early and no command reports two codes, the single `exit_code` is unambiguous; when a command needs several answers, it uses the broadcasts instead.
 

@@ -101,19 +101,11 @@ s_handler_info	Dispatcher::_handlerUser(int fd, const Message &msg)
 	return (user.run());
 }
 /*
- * @name _handlerPrivmsg
- * @brief This function is the handler for the PRIVMSG command
+ * @name _handlerPing
+ * @brief This function is the handler for the PING command
  * @param The file descriptior associated with the user
  * @param A Message object who contain the line with every information
  */
-// s_handler_info	Dispatcher::_handlerPrivmsg(int fd, const Message &msg)
-// {
-// 	User	*usr = this->_server.getClients()[fd];
-//
-// 	command::Privmsg	privmsg(*usr, msg this->_server.getClients());
-// 	return (privmsg.run());
-// }
-
 s_handler_info	Dispatcher::_handlerPing(int fd, const Message &msg)
 {
 	User	*usr = this->_server.getClients()[fd];
@@ -140,7 +132,6 @@ s_handler_info	Dispatcher::_handlerQuit(int fd, const Message &msg)
 s_handler_info	Dispatcher::_handlerJoin(int fd, const Message &msg)
 {
 	User	*usr = this->_server.getClients()[fd];
-	(void)msg; // Shut up
 
 	command::Join	join(*usr, msg, _handler_info, _server.getChannels());
 	return (join.run());
@@ -231,8 +222,8 @@ s_handler_info	Dispatcher::_handlerCap(int fd, const Message &msg)
 }
 
 /*
- * @name _handlerCap
- * @brief This function is the handler for the CAP command
+ * @name _handlerPrivmsg
+ * @brief This function is the handler for the PRIVMSG command
  * @param The file descriptor associated with the user
  * @param A Message object who contain the line with every information
  */

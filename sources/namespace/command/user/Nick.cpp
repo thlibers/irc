@@ -52,7 +52,6 @@ static bool	isAvailable(const std::string &nick,
 s_handler_info	command::Nick::run(void)
 {
 	std::vector<std::string>	params = this->_message.getParameter();
-	std::vector<Channel *>		joined_channel;
 
 	// Check if the user have send empty parameter
 	if (params.empty() || params[0].empty())
@@ -110,14 +109,5 @@ s_handler_info	command::Nick::run(void)
 		_addToBroadcast(_user, replies::build(RPL_ISUPPORT, _handler_info));
 		_addToBroadcast(_user, replies::build(ERR_NOMOTD, _handler_info));
 	}
-	// If the user have joined some channel
-	// else if (!(joined_channel = _user.getChannelJoined()).empty())
-	// {
-	// 	std::vector<Channel *>::const_iterator it = joined_channel.begin();
-	// 	for ( ; it != joined_channel.end() ; ++it)
-	// 	{
-	// 		_addToBroadcast(*it, const std::string &message)
-	// 	}
-	// }
 	return (this->_handler_info);
 }

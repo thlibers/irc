@@ -91,8 +91,3 @@ const std::vector<std::string>	&Message::getParameter(void) const throw() { retu
  * @brief getter who return a sttring with the text message on it
  */
 const std::string				&Message::getTextMessage(void) const throw() { return (this->_text_message); }
-/*
- * @name  getCommand
- * @brief getter who return a string with the non treated string
- */
-const std::string				&Message::getRawMessage(void) const throw() { return (this->_raw_message); }

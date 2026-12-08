@@ -1,6 +1,6 @@
 
 #include "includes/User.hpp"
-#include "includes/channel/Channel.hpp"
+#include "includes/Channel.hpp"
 #include <fstream>
 
 class Watcher : public User

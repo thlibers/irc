@@ -53,7 +53,4 @@ class Logging
 		static Stream	ok(void);
 		static Stream	warn(void);
 		static Stream	error(void);
-
-		static void	write(const std::string &message, t_logLevel level);
-		static void	write(const char *message, t_logLevel level);
 };

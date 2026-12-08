@@ -2,7 +2,7 @@
 #include "includes/irc.hpp"
 #include "includes/namespace/Replies.hpp"
 #include "includes/namespace/commands.hpp"
-#include "includes/channel/Channel.hpp"
+#include "includes/Channel.hpp"
 #include "includes/namespace/helper.hpp"
 #include <new>
 #include <string>

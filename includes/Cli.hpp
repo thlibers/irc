@@ -5,9 +5,6 @@
 #include <string>
 #include <inttypes.h>
 
-#define FR_RED "\e[31m"
-#define RESET "\e[0m"
-
 class Server;
 
 /*
@@ -30,8 +27,6 @@ class Cli
 	public:
 		Cli(void);
 		Cli(int &argc, char **&argv);
-		Cli(Cli &cpy);
-		Cli &operator=(Cli &cpy);
 		~Cli(void);
 
 		class Cli_error : public std::runtime_error

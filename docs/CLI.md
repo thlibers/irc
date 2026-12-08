@@ -85,8 +85,6 @@ Declared in [`includes/Cli.hpp`](../includes/Cli.hpp), implemented in [`sources/
 | --- | --- |
 | `Cli(void)` | Default constructor, everything is `NULL`/`0` |
 | `Cli(int &argc, char **&argv)` | Main constructor, stores the process arguments |
-| `Cli(Cli &cpy)` | Copy constructor — **declared but never defined**: a `Cli` is not meant to be copied, and nothing ever calls it |
-| `operator=(Cli &cpy)` | Assignment operator — declared but never defined, for the same reason |
 | `~Cli(void)` | Destructor, `delete`s the `Server` it owns |
 | `run()` | Validates the arguments, allocates the `Server` and runs it |
 | `help()` | Prints the usage message |
@@ -107,9 +105,6 @@ Declared in [`includes/Cli.hpp`](../includes/Cli.hpp), implemented in [`sources/
 5. **Server launch** — `new (nothrow) Server(port, password)`, then `_server->Run()` takes over and blocks until the server stops; an allocation failure throws `std::runtime_error`.
 
 If any step fails, `run()` throws and the error is handled by `main()`.
-
-> [!WARNING]
-> `checkPassword` is supposed to reject passwords longer than 1024 characters (`EPWD_TOO_LONG`), but the check **constructs the exception without ever throwing it**: today, any length is accepted. One missing `throw` in [`sources/namespace/helper/checkpassword.cpp`](../sources/namespace/helper/checkpassword.cpp).
 
 <div align="center">
 	<h2>THE CLI CLASS HELP</h2>

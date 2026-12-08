@@ -1,6 +1,6 @@
 
 #include "includes/namespace/commands.hpp"
-#include "includes/channel/Channel.hpp"
+#include "includes/Channel.hpp"
 #include <cstddef>
 
 command::ACommand::ACommand(::User &user, const ::Message &message, s_handler_info &handler_info) : _user(user), _message(message), _handler_info(handler_info) { ; }

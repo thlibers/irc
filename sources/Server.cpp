@@ -4,7 +4,7 @@
 #include "includes/namespace/Replies.hpp"
 #include "includes/namespace/helper.hpp"
 #include "includes/User.hpp"
-#include "includes/channel/Channel.hpp"
+#include "includes/Channel.hpp"
 #include "includes/irc.hpp"
 #include <cstddef>
 #include <new>
