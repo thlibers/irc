@@ -14,14 +14,14 @@ std::string helper::checkPassword(char *_str)
 	std::string password(_str);
 
 	if (password.length() > 1024)
-		throw std::runtime_error(EPWD_TOO_LONG);
+		throw std::runtime_error("The password is too long");
 	helper::strtrim(password);
 	return (password);
 }
 std::string helper::checkPassword(std::string &_str)
 {
 	if (_str.length() > 1024)
-		throw std::runtime_error(EPWD_TOO_LONG);
+		throw std::runtime_error("The password is too long");
 	helper::strtrim(_str);
 	return (_str);
 }

@@ -67,9 +67,9 @@ void	Cli::run(void)
 	#endif
 	/* Check the arguments count (argc) */
 	if (this->_argc < 3)
-		throw (Cli::Cli_error(ENOE_ARGS));
+		throw (Cli::Cli_error("Not enought arguments"));
 	else if (this->_argc > 3)
-		throw (Cli::Cli_error(ETOM_ARGS));
+		throw (Cli::Cli_error("Too many arguments"));
 
 	/* Check that both given port and password by the user is valid */
 	port = helper::checkPort(this->_argv[1]);

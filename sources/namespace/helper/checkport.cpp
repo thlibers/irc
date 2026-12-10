@@ -18,7 +18,7 @@ uint16_t	helper::checkPort(const char *cstr_port)
 			|| str_port.length() > 5
 			|| str_port == "0"
 			|| helper::strtoany<int>(cstr_port) > 65535)
-		throw (std::runtime_error(EINVALID_PORT));
+		throw (std::runtime_error("Invalid port number 1-65535"));
 	return (helper::strtoany<uint16_t>(str_port));
 }
 uint16_t	helper::checkPort(const std::string &str)
@@ -27,6 +27,6 @@ uint16_t	helper::checkPort(const std::string &str)
 			|| str.length() > 5
 			|| str == "0"
 			|| helper::strtoany<int>(str) > 65535)
-		throw (std::runtime_error(EINVALID_PORT));
+		throw (std::runtime_error("Invalid port number 1-65535"));
 	return (helper::strtoany<uint16_t>(str));
 }

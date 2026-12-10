@@ -82,12 +82,6 @@ Logging::Stream	&Logging::Stream::operator<<(char c)
 	return (*this);
 }
 
-/*
- * ======================
- * = LOGGING ENTRY POINT =
- * ======================
- */
-
 Logging::Stream	Logging::info(void)
 { return (Logging::Stream(Logging::INFORMATION)); }
 Logging::Stream	Logging::ok(void)

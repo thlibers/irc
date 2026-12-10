@@ -31,18 +31,24 @@
  *	au link quand plusieurs .cpp l'incluent.
  */
 
-#define SERVER_NAME		"ircserv"
-#define SERVER_VERSION	"ircserv-1.0"
-#define USERLEN			12 // The number of character that a username can have
-#define REALLEN			128 // The number of character possible in a realname
-
-//	Modes annonces au client dans 004
-#define USER_MODES		"o"
-#define CHANNEL_MODES	"iklot"
-
 /*
  * @namespace rpl
- * @note <doxygene to write>
+ * @brief Builders for every numeric reply (RPL_*) the server can send.
+ * @detail Each function assembles a full IRC line, "\r\n" included, ready to be
+ *         pushed into the recipient's send buffer. The generic format is :
+ *
+ *             :<server> <code> <client> <parameters...> [:<text>]\r\n
+ *
+ *         - <server> : SERVER_NAME, marks the server as the speaker.
+ *         - <code>   : the 3-digit numeric (RPL_* from irc.hpp).
+ *         - <client> : the recipient's nick, "*" while NICK hasn't been
+ *                      received yet (use rpl::client() for that case).
+ *
+ *         RPL_* numerics (001-366) are positive replies: registration
+ *         handshake (001-005) and command answers (MODE, TOPIC, NAMES, ...).
+ * @see err, replies
+ * @note The functions are inline so they can live in this header without
+ *       triggering "multiple definition" errors at link time.
  */
 namespace rpl
 {
@@ -157,7 +163,16 @@ namespace rpl
 }
 /*
  * @namespace err
- * @note <doxygene to write>
+ * @brief Builders for every numeric error reply (ERR_*) the server can send.
+ * @detail Same line format and mechanism as rpl (build/code are reused), but
+ *         with ERR_* numerics (400-696): each function describes one failure
+ *         case the server knows how to reject (bad parameters, not registered,
+ *         missing privileges, unknown nick/channel, ...).
+ *         Also holds the two non-numeric lines the server must be able to
+ *         emit: capLine() for CAP negotiation and pong() for PING keep-alive.
+ * @see rpl, replies
+ * @note The functions are inline so they can live in this header without
+ *       triggering "multiple definition" errors at link time.
  */
 namespace err
 {
@@ -364,15 +379,16 @@ namespace err
 }
 /*
  * @namespace replies
- * @brief The namespace with everything to build properly formed replies
+ * @brief Umbrella namespace exposing everything needed to build properly
+ *        formed replies.
  * @detail With this namespace, we are now able to convert a code (like
- *         001 welcome, 401 nosuchnick, ...) into the real error message to
- *         sent to the user.
+ *         001 welcome, 401 nosuchnick, ...) into the real reply message to
+ *         send to the user.
  * @see rpl, err
  * @note
- *       - Every parameter is regoup in the s_handler_info struct (commands.hpp) to centrilized everything
- *       at the same place.
- *       - Is used by the dispatcher
+ *       - Every parameter is regrouped in the s_handler_info struct
+ *         (commands.hpp) to centralize everything at the same place.
+ *       - Is used by the dispatcher.
  */
 namespace replies
 {
